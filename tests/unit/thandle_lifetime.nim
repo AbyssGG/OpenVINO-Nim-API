@@ -32,6 +32,14 @@ proc failingRelease(native: ptr Probe) {.nimcall.} =
   inc releaseCount
   raise newException(ValueError, "release failed")
 
+var reentrantHandle: Handle[Probe]
+
+proc reentrantRelease(native: ptr Probe) {.nimcall.} =
+  ## 重入只查询已清空的共享状态，不再次释放探针。
+  inc releaseCount
+  doAssert reentrantHandle.isClosed()
+  reentrantHandle.close()
+
 proc freshProbe(): ptr Probe =
   ## Allocates a probe whose address stands in for a native handle.
   result = cast[ptr Probe](alloc0(sizeof(Probe)))
@@ -113,6 +121,30 @@ suite "close":
     handle.close()
     check releaseCount == 1
     check handle.isClosed()
+    dealloc(native)
+
+suite "释放重入与失败后清理":
+  test "release 重入 close 不会重复释放":
+    releaseCount = 0
+    let native = freshProbe()
+    reentrantHandle = newHandle(native, reentrantRelease, "probe")
+    reentrantHandle.close()
+    reentrantHandle.close()
+    reentrantHandle = nil
+    GC_fullCollect()
+    check releaseCount == 1
+    dealloc(native)
+
+  test "release 失败后再次关闭和析构均不重试":
+    releaseCount = 0
+    let native = freshProbe()
+    block:
+      let handle = newHandle(native, failingRelease, "probe")
+      handle.close()
+      handle.close()
+      check handle.isClosed()
+    GC_fullCollect()
+    check releaseCount == 1
     dealloc(native)
 
 suite "use after close":

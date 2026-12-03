@@ -143,6 +143,15 @@ jobs:
       - name: Run unit tests
         run: nimble test
 
+      - name: GenAI 离线加载器回归（ORC/ARC，Debug/Release）
+        # 任务内部覆盖两种内存管理器；避免在额外的 ARC job 重复运行。
+        if: matrix.mm == 'orc'
+        run: nimble testGenAiLoader
+
+      - name: GenAI 离线调用合同（ORC/ARC，Debug/Release）
+        if: matrix.mm == 'orc'
+        run: nimble testGenAiContract
+
   abi:
     name: abi (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

@@ -31,6 +31,51 @@ Phase numbers refer to
 
 ## English
 
+### 2026-12-02 0.2.3 local stability candidate
+
+Pipeline aliases now share active-call and deferred-close state. Reentry is
+rejected before C, and closing inside a synchronous callback releases native
+memory only after C returns. A strong local reference survives handler
+rebinding. Two-stage strings validate capacity, returned size and final NUL.
+The public API and Runtime/GenAI pins remain unchanged.
+
+Callback tests exposed overly broad Nim exception effects. C function pointers
+now declare no Nim exceptions; the private pipeline release adapter restricts
+its input to catchable errors already contained by Handle. The public handler
+signature is unchanged. Handle tests cover reentrant release and failed release.
+
+The header comparison covers 150 fixed declarations and three constructors.
+The ABI probe separately checks enums, callback layout and C-to-Nim calls.
+Eleven stub subprocess scenarios pass under ORC/ARC and debug/release; nine
+real-library no-model smoke checks pass under ORC and ARC on Windows x64.
+The expanded real-model tests require separate execution with user models.
+CI is configured, not remotely run. Full commands and results are recorded in
+[the 0.2.3 implementation record](docs/next-version-assessment.md#023-本地候选实施记录).
+
+Metadata now names 0.2.3 as a local candidate, not a published release. This
+source archive has no Git worktree. No commit, tag, upload, model download or
+release archive was made. Historical entries below keep their original scope.
+
+### 2026-12-02 Stability checks without GenAI models
+
+The Markdown walker now prunes `.qoder`, with an isolated regression that
+keeps ordinary and unknown hidden directories in scope. GenAI checks have
+three dependency levels: offline loader/bridge tests, real-library smoke,
+and real-model integration. The original model task still runs the smoke
+suite first. Missing prerequisites remain failures, never successful skips.
+
+Loader cases run in subprocesses to isolate cached handles and environment
+changes. A deliberately incomplete library tests missing symbols; it does
+not simulate inference. The C bridge probe covers every property-pair count
+from 0 through 16, rejects 17 and embedded NULs, and checks argument ordering,
+status and output forwarding. This is not an upstream-header ABI audit.
+Native smoke adds alias close, independent JSON copy and invalid JSON cases.
+CI adds the offline loader task to Windows/Linux minimum and primary Nim jobs.
+
+No package version or runtime pin changed. The local machine has no GenAI C
+library or models, so native GenAI success paths, callback ABI/reentrancy and
+real-model Windows coverage remain unverified by this change.
+
 ### 2026-11-15 0.2.1 correctness fixes
 
 Validate all static dimensions before applying the zero-size shortcut; reject
@@ -701,6 +746,42 @@ ThreadSanitizer cannot run because OpenVINO loads `libtbbbind` with
 `RTLD_DEEPBIND`. The `0.1` tests passed unmodified throughout.
 
 ## 中文
+
+### 2026-12-02 0.2.3 本地稳定性候选
+
+Pipeline 别名共享调用中和待关闭状态。重入在进入 C 前拒绝，同步回调内关闭
+只在 C 返回后释放原生内存；局部强引用保证 handler 重绑定时仍然存活。
+两阶段字符串校验容量、返回大小和末尾 NUL。公共 API 与 Runtime/GenAI
+基线不变。
+
+回调测试暴露 Nim 异常效果过宽的问题。C 函数指针现在声明不抛 Nim 异常；
+私有 Pipeline 释放适配器只接受 Handle 已容纳的可捕获异常。公共 handler
+签名不变。Handle 测试补充释放重入与释放失败。
+
+头文件对照覆盖 150 个固定声明和三个构造器；ABI 探针单独验证枚举、回调
+布局和 C→Nim 调用。11 个 stub 子进程场景在 ORC/ARC、Debug/Release
+下通过；Windows x64 真实无模型 smoke 九项在 ORC/ARC 下通过。
+扩展的真模型测试仍需用户模型单独执行。CI 只配置，未远程触发。
+完整命令和结果见
+[0.2.3 实施记录](docs/next-version-assessment.md#023-本地候选实施记录)。
+
+元数据已同步为 0.2.3 本地候选，尚未发布。当前源码归档没有 Git 工作树。
+没有提交、创建 tag、上传、下载模型或生成发布归档。以下历史条目保留原有范围。
+
+### 2026-12-02 无 GenAI 模型的稳定性检查
+
+Markdown 扫描排除 `.qoder`，通过临时目录回归保证普通目录和未知隐藏目录
+仍受检查。GenAI 测试拆成离线加载器/桥接、真实库无模型 smoke、真模型集成
+三层；原模型任务仍先运行 smoke。缺少依赖继续报错，不伪装成通过。
+
+加载器场景在子进程运行，隔离缓存句柄和环境变量。不完整动态库仅用于缺符号
+验证，不模拟推理。C 桥探针覆盖 0 到 16 对属性、17 对和 NUL 拒绝，并核对
+实参顺序、数量、状态与输出传递；它不是上游头文件 ABI 审计。原生 smoke
+增加别名关闭、JSON 独立副本和非法 JSON 检查。CI 在 Windows/Linux 的最低
+和主版本 Nim 任务中增加离线加载器检查。
+
+包版本和运行库 pin 未变。本机没有 GenAI C 库和模型，因此本次不声称原生
+GenAI 成功路径、回调 ABI/重入和 Windows 真模型验证已完成。
 
 ### 2026-11-15 0.2.1 正确性修复
 

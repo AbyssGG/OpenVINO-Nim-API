@@ -66,7 +66,7 @@ proc stringMetadata(name: string): string =
 #
 # `nimble releaseCheck` closes the loop by asserting each literal against
 # src/openvino/version.nim, so the single source of truth still wins.
-version = "0.2.2"
+version = "0.2.3"
 author = "WANG"
 description = "Community-maintained Nim bindings for the OpenVINO Runtime and " &
   "GenAI C APIs. Not an official Intel or OpenVINO project."
@@ -413,6 +413,24 @@ task testAbi, "Compare the raw bindings against the pinned OpenVINO headers":
 
   exec "nim c --hints:off --path:src -r tests/abi/tabi_layout.nim"
 
+task testGenAiAbi, "Check GenAI layouts and callbacks against real headers":
+  # 显式 GenAI 路径错误时必须失败，不回退到其他安装。
+  var includeDir = getEnv("OPENVINO_GENAI_INCLUDE_DIR")
+  if includeDir.len == 0:
+    includeDir = getEnv("OPENVINO_INCLUDE_DIR")
+  for header in ["chat_history", "generation_config", "json_container",
+                 "llm_pipeline", "perf_metrics", "vlm_pipeline",
+                 "whisper_generation_config", "whisper_pipeline"]:
+    if includeDir.len == 0 or not fileExists(includeDir &
+        "/openvino/genai/c/" & header & ".h"):
+      echo "Missing GenAI 2026.4.1.0 header: ", header, ".h"
+      echo "Set OPENVINO_GENAI_INCLUDE_DIR (fallback: OPENVINO_INCLUDE_DIR)."
+      quit(1)
+  echo "GenAI headers: ", includeDir
+  addIncludePath("CPATH", includeDir)
+  addIncludePath("INCLUDE", includeDir)
+  exec "nim c --hints:off --path:src -r tests/abi/tgenai_abi.nim"
+
 task testLifecycle, "Run lifetime and error-path tests under ORC and ARC":
   # The handle model has to hold under both memory managers, because a
   # destructor that fires at a different time is exactly the kind of difference
@@ -464,6 +482,54 @@ task testIntegration, "Run the CPU inference loop through the public API":
     for path in sources:
       exec "nim c --hints:off --path:src " & buildMode & " -r " & path
 
+task testGenAiLoader, "Run offline GenAI loader regressions without models":
+  # 用不完整动态库验证加载失败，不模拟 GenAI 推理或上游 ABI。
+  let outDir = "build/genai-loader"
+  mkDir outDir
+  let extension = when defined(windows): ".dll"
+                  elif defined(macosx): ".dylib"
+                  else: ".so"
+  let stub = outDir & "/loader_stub" & extension
+  exec "nim c --hints:off --app:lib --out:" & stub &
+    " tests/genai/mloader_stub.nim"
+  for memoryManager in ["orc", "arc"]:
+    for buildMode in ["", "-d:release"]:
+      echo "--- loader mm: ", memoryManager, ", build: ",
+        (if buildMode.len == 0: "debug" else: "release"), " ---"
+      let common = "nim c --hints:off --path:src --mm:" & memoryManager &
+        " " & buildMode & " --out:" & outDir & "/loader_test"
+      exec common & " -r tests/genai/tgenai_loader.nim " & stub
+      exec common & " -d:openvinoGenAiLib=" & outDir &
+        "/not-installed -r tests/genai/tgenai_loader.nim " & stub
+
+task testGenAiContract, "Run offline GenAI call and lifetime contracts":
+  let outDir = "build/genai-contract"
+  mkDir outDir
+  let extension = when defined(windows): ".dll"
+                  elif defined(macosx): ".dylib"
+                  else: ".so"
+  let stub = outDir & "/contract_stub" & extension
+  exec "nim c --hints:off --app:lib --out:" & stub &
+    " tests/genai/mcontract_stub.nim"
+  for memoryManager in ["orc", "arc"]:
+    for buildMode in ["", "-d:release"]:
+      echo "--- contract mm: ", memoryManager, ", build: ",
+        (if buildMode.len == 0: "debug" else: "release"), " ---"
+      let common = "nim c --hints:off --path:src --mm:" & memoryManager &
+        " " & buildMode
+      exec common & " --out:" & outDir & "/contract_test" &
+        " -r tests/genai/tgenai_contract.nim " & stub
+      for path in ["tests/unit/tgenai_buffers.nim",
+                   "tests/unit/thandle_lifetime.nim"]:
+        exec common & " -r " & path
+
+task testGenAiSmoke, "Run real GenAI C library checks without models":
+  # 需要真实库及其依赖，但不要求模型路径、音频或 Tokenizers 环境变量。
+  for memoryManager in ["orc", "arc"]:
+    echo "--- memory manager: ", memoryManager, " ---"
+    exec "nim c --hints:off --path:src --mm:" & memoryManager &
+      " -r tests/genai/tgenai_smoke.nim"
+
 task testGenAi, "Run real-model OpenVINO GenAI integration checks":
   for variable in ["OPENVINO_GENAI_TEST_MODEL",
                    "OPENVINO_GENAI_TEST_WHISPER_MODEL",
@@ -475,6 +541,8 @@ task testGenAi, "Run real-model OpenVINO GenAI integration checks":
       quit(1)
   for memoryManager in ["orc", "arc"]:
     echo "--- memory manager: ", memoryManager, " ---"
+    exec "nim c --hints:off --path:src --mm:" & memoryManager &
+      " -r tests/genai/tgenai_smoke.nim"
     exec "nim c --hints:off --path:src --mm:" & memoryManager &
       " -r tests/genai/tgenai_integration.nim"
 
@@ -739,6 +807,20 @@ task releaseCheck, "Verify version metadata is consistent across the repo":
                  openVinoVersion]:
     if not readme.contains(needle):
       failures.add("README.md does not mention '" & needle & "'")
+
+  # 首次版本声明代表当前版本，历史段落中的版本号不能满足本检查。
+  for entry in [("README.md", "Version `"),
+                ("README_zh-CN.md", "版本 `")]:
+    let content = readFile(entry[0])
+    let position = content.find(entry[1])
+    if position < 0 or content[position + entry[1].len .. ^1].split('`')[0] !=
+        packageVersion:
+      failures.add(entry[0] & ": current version does not match " &
+        packageVersion)
+  let notes = readFile("RELEASE_NOTES.md")
+  if not notes.startsWith("# " & displayName & " " & packageVersion & "\n"):
+    failures.add("RELEASE_NOTES.md: current title does not match " &
+      packageVersion)
 
   # The repository is the URL-safe, hyphenated form of the human-readable
   # display name. Release archives remain lowercase because they are consumed

@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Nim](https://img.shields.io/badge/Nim-%E2%89%A52.0.0-yellow.svg)](https://nim-lang.org/)
 [![OpenVINO](https://img.shields.io/badge/OpenVINO-2026.4.x-6b4fbb.svg)](https://docs.openvino.ai/)
-[![Status](https://img.shields.io/badge/status-v0.2.2-brightgreen.svg)](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.2)
+[![Status](https://img.shields.io/badge/status-0.2.3%20candidate-yellow.svg)](RELEASE_NOTES.md)
 
 **English** | [简体中文](README_zh-CN.md)
 
@@ -21,14 +21,20 @@ Corporation.** OpenVINO is a trademark of Intel Corporation.
 
 ## Status
 
-Version `0.2.2` adds the optional OpenVINO GenAI C API for text/chat, visual
-language and Whisper workloads, and fixes remaining correctness issues. See
-the [release notes](RELEASE_NOTES.md) and [GenAI guide](docs/genai.md). GenAI
-uses separately installed matching native libraries; only Linux x86_64 CPU
-LLM and Whisper execution has been verified so far.
+Version `0.2.3` is an unreleased candidate. It adds
+GenAI Pipeline reentry protection, deferred close during synchronous callbacks,
+validated string reads, and offline lifetime and header ABI probes. Public
+call signatures and the Runtime `2026.4.1` / GenAI `2026.4.1.0` baselines remain
+unchanged. See the [release notes](RELEASE_NOTES.md) and
+[GenAI guide](docs/genai.md) for contracts and limitations.
+
+Windows real-library checks require no models. The Linux CPU LLM/Whisper
+results belong to the historical `0.2.2` suite, not this candidate. See the
+[current verification record](docs/next-version-assessment.md#023-本地候选实施记录).
+No new release assets, model downloads or Resonance changes are included.
 
 Version `0.2.1` was released on 2026-11-15 with correctness and memory safety fixes. See the
-[GitHub Release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.1) and [release notes](RELEASE_NOTES.md).
+[GitHub Release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.1) and [0.2.1 changelog](CHANGELOG.md#021).
 
 Version `0.2.0` was released on 2026-10-18 and adds asynchronous inference,
 dynamic and partial shapes with reshape, and declarative layout and
@@ -55,7 +61,7 @@ inference on CPU (`nimble testIntegration`) and on GPU and NPU hardware
 (`nimble testHardware`), including multi-hundred and thousand-iteration
 lifetime loops under both `--mm:orc` and `--mm:arc`.
 
-Verified on two hosts:
+Historical verification, not a rerun of this candidate, covers two hosts:
 
 - **Windows 11 x86_64** with Nim 2.2.12 against OpenVINO `2026.4.1` (build
   `22982`) and `2026.4.0` (build `22959`) across **CPU** (`Intel(R) Core(TM)
@@ -72,7 +78,7 @@ already works unless it says so.
 
 ## Feature overview
 
-| Capability | 0.2.2 status | Notes |
+| Capability | Implementation status | Notes |
 |---|---|---|
 | Managed Nim API | Available | `Core`, `Model`, `CompiledModel`, `InferRequest`, `Tensor`, shapes and properties |
 | Raw C ABI layers | Available | Import `openvino/raw` for Runtime `2026.4.1` or `openvino/raw/genai` for GenAI `2026.4.1.0` headers |
@@ -80,7 +86,7 @@ already works unless it says so.
 | Synchronous GPU & NPU inference | Available (Windows x86_64) | Verified on Intel iGPU (`GPU.0`), NVIDIA dGPU (`GPU.1`) and Intel AI Boost (`NPU`) via `nimble testHardware` |
 | Runtime discovery and diagnostics | Available | Version, device listing, symbol checks and actionable loader errors |
 | Profiling and explicit blob I/O | Available | Verified on CPU, GPU and NPU; no implicit cache directory or device policy is added |
-| Asynchronous inference | Available (new in 0.2.0) | `startAsync`, `wait`, `waitFor`, `cancel` and `CompletionQueue`; no Nim code runs on OpenVINO threads, so user callbacks are deliberately not offered |
+| Asynchronous inference | Available (new in 0.2.0) | `startAsync`, `wait`, `waitFor`, `cancel` and `CompletionQueue`; the Runtime trampoline does not execute Nim user callbacks; GenAI synchronous callbacks use a separate contract |
 | Dynamic shapes and reshape | Available (new in 0.2.0) | `PartialShape`, `Port.partialShape` and `Model.reshape`; the NPU plugin needs bounded or static shapes |
 | Layout and preprocessing | Available (new in 0.2.0) | `Layout` and a declarative `PreprocessPlan` applied in one call |
 | Optional OpenVINO GenAI C API | Available (new in 0.2.2) | All 153 pinned C symbols represented by 150 raw declarations and a C adapter for three variadic constructors; managed LLM/chat, VLM and Whisper APIs; real-model CPU checks cover LLM and Whisper on Linux x86_64 |
@@ -91,6 +97,11 @@ The roadmap is deliberately explicit about what is not implemented. See
 before designing an application around a future feature.
 
 ## Quick start
+
+Version `0.2.3` has no release tag yet. To test the candidate, check out its
+branch or commit and run `nimble install` from that source directory after
+configuring the Runtime environment. Package-index and repository-URL installs
+may select a released tag; verify the installed version.
 
 1. Install OpenVINO Runtime `2026.4.x`. On Windows, run `setupvars.bat` in
    Command Prompt (CMD); on Linux, source `setupvars.sh` in Bash. Keep using
@@ -135,10 +146,11 @@ openvino-nim-{version}-{date}-ov{openvino-version}.zip.sha256
 openvino-nim-{version}-{date}-ov{openvino-version}.tar.gz.sha256
 ```
 
-Both archives contain one top-level directory named after the base name and
-were checked for reproducibility and forbidden runtime/model files. See
-[RELEASE_NOTES.md](RELEASE_NOTES.md) for the published asset names and the
-consumer-side checksum command.
+Both historical archives contain one top-level directory named after the base
+name and were checked for reproducibility and forbidden runtime/model files.
+Published assets belong to the
+[v0.2.0 release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.0).
+The local `0.2.3` candidate has no release archives or published checksums.
 
 ## Six naming roles
 

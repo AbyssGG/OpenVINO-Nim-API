@@ -28,6 +28,28 @@ suite "optional GenAI public surface":
   test "the optional loader has platform candidates without loading them":
     check rawGenAi.candidateGenAiLibraries().len > 0
 
+  test "三种 pipeline 构造器均在加载前拒绝无效 C 字符串":
+    for entry in [("model\0suffix", "CPU", "key", "value"),
+                  ("model", "CPU\0suffix", "key", "value"),
+                  ("model", "CPU", "key\0suffix", "value"),
+                  ("model", "CPU", "key", "value\0suffix")]:
+      let properties = @[(entry[2], entry[3])]
+      expect OpenVinoArgumentError:
+        discard newLlmPipeline(entry[0], entry[1], properties)
+      expect OpenVinoArgumentError:
+        discard newVlmPipeline(entry[0], entry[1], properties)
+      expect OpenVinoArgumentError:
+        discard newWhisperPipeline(entry[0], entry[1], properties)
+
+  test "三种 pipeline 构造器均在加载前拒绝第 17 对属性":
+    let properties = newSeq[(string, string)](17)
+    expect OpenVinoArgumentError:
+      discard newLlmPipeline("model", "CPU", properties)
+    expect OpenVinoArgumentError:
+      discard newVlmPipeline("model", "CPU", properties)
+    expect OpenVinoArgumentError:
+      discard newWhisperPipeline("model", "CPU", properties)
+
   test "managed GenAI rejects embedded NUL before loading native libraries":
     expect OpenVinoArgumentError:
       discard newLlmPipeline("model\0truncated")

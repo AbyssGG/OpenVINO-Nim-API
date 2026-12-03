@@ -91,8 +91,10 @@ macro genaiImport*(procedure: untyped): untyped =
     plainName = if nameNode.kind == nnkPostfix: nameNode[1] else: nameNode
     symbolName = newLit($plainName)
     cache = genSym(nskVar, $plainName & "Symbol")
+    # C 函数不抛 Nim 异常；符号加载错误由外层 Nim wrapper 抛出。
     signature = nnkProcTy.newTree(procedure.params.copyNimTree,
-                                  nnkPragma.newTree(ident("cdecl")))
+      nnkPragma.newTree(ident("cdecl"),
+        nnkExprColonExpr.newTree(ident("raises"), nnkBracket.newTree())))
 
   var call = nnkCall.newTree(cache)
   for index in 1 ..< procedure.params.len:

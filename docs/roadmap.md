@@ -46,16 +46,24 @@ Released on 2026-10-18 as `v0.2.0`.
   `2026.4.1.0` C headers, with lazy library loading.
 - Managed LLM/chat, VLM and Whisper APIs, generation settings, JSON containers,
   streaming callbacks, results and metrics.
-- Real-model CPU validation covers LLM and Whisper on Linux x86_64. VLM with a
-  real model and GenAI execution on Windows, macOS, GPU or NPU remain untested.
+- Historical 0.2.2 real-model CPU validation covers LLM and Whisper on Linux
+  x86_64. That run did not cover VLM or Windows/macOS/GPU/NPU GenAI.
 - GenAI's C++-only image/video generation, speech generation, embeddings and
   reranking families remain outside the C binding scope.
+
+## 0.2.3 本地候选
+
+本补丁实现 Pipeline 调用保护、延迟关闭、字符串边界校验和分层回归，保持
+现有公共类型、签名与 Runtime/GenAI 基线。Windows 无模型 GenAI 验证已执行；
+本轮完整结果和未验证项见
+[实施记录](next-version-assessment.md#023-本地候选实施记录)。
+版本未发布，不把历史模型验证或新 CI 配置视为本轮执行结果。
 
 ## Next priorities
 
 | Area | Why it needs design work |
 |---|---|
-| Request pools and concurrency | Sharing rules need measured thread tests rather than assumptions; a simple pool over `CompletionQueue` is the natural start |
+| Request pools and concurrency | Resonance/上层应用策略候选，不在 0.2.3 实现；基于 `CompletionQueue` 的请求池仍需明确共享规则并实测线程行为，核心包不反向依赖 Resonance |
 | `asyncdispatch` integration | Needs evidence that waking an event loop from a non-Nim thread is safe on IOCP and epoll |
 | Remote contexts | Device-specific memory ownership cannot be represented by a generic pointer |
 | Mutable ports | Needed only for `reshape_by_ports` and port-based tensor binding |

@@ -40,12 +40,10 @@ type
     ## An owning reference to one native OpenVINO object.
 
 proc releaseNow[T](self: var HandleObj[T]) =
-  ## Releases the native object if it is still held, then clears the pointer.
+  ## 先清空共享指针，再使用局部指针释放对象。
   ##
-  ## Clearing before the call would lose the pointer if the release itself
-  ## failed; clearing after, as done here, means a second entry finds `nil` and
-  ## does nothing. Either order is safe because the pointer is private, and this
-  ## one keeps the value available for the call.
+  ## release 重入 close 时会看到 nil，因此不会重复释放。释放失败也不重试：
+  ## 无法确定原生对象是否已经销毁，重试可能导致 double-free。
   if self.native == nil:
     return
   let native = self.native

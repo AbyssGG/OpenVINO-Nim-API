@@ -9,6 +9,30 @@ The model the managed layer uses is recorded in
 native pointer, a private pointer field, an idempotent `close()`, a destructor
 as backstop, and every alias sharing one closed state.
 
+## GenAI 同步调用的所有权
+
+`0.2.3` 的三种 Pipeline 在通用 Handle 外增加共享调用状态，不改变 Tensor
+或 Runtime 对象的释放行为。赋值仍共享状态；JSON 的显式 `copy()` 独立。
+
+- 空闲时 `close()` 立即释放；调用中关闭会立即令所有别名逻辑关闭，
+  但原生释放延迟至当前 C 调用返回。重复关闭不重复释放，也不阻塞。
+- 活跃调用保留状态强引用，即使 handler 重绑定原变量也不会提前释放。
+- 同一 Pipeline 或别名不能重入生成、转录、chat 或配置操作；进入 C 前抛
+  `OpenVinoArgumentError`。handler 未捕获该错误时，C 返回后转换为
+  `GenAiCallbackError`；失败且未关闭的 Pipeline 恢复可调用状态。
+- `close()` 不自动请求 STOP/CANCEL；handler 的返回值继续控制生成。
+- 仅支持调用线程内的同步回调。禁止跨线程共享同一 Pipeline；生成期间
+  config、history 和 images 必须保持打开且不变。原生调用不返回时无法完成
+  待处理关闭。
+
+`tests/genai/tgenai_contract.nim` 用离线计数验证上述顺序；真实库无模型的
+JSON/history/config 释放测试在 `tests/genai/tgenai_smoke.nim`。stub 的
+result/metrics 独立存活检查不代表真实模型对象已经验证。
+
+GenAI 两阶段字符串读取返回 Nim 自有副本。正容量须可表示为 `int`；填充后
+要求返回大小在容量内且包含末尾 NUL。违约抛 `OpenVinoArgumentError`，原生
+错误保留 `GenAiError`，不自动重试。返回值检查无法阻止原生库越界写。
+
 ## The three ownership kinds
 
 | Kind | Meaning |
@@ -139,14 +163,14 @@ it in shared memory with a stable address, as recorded in
 
 ## Thread notes
 
-- The loaded library handle is process-wide and cached. Two threads racing the
-  first resolution both succeed; the platform loader reference-counts and both
-  see identical symbol addresses.
+- Runtime 的库句柄按进程缓存，平台 loader 管理其引用计数。此说明不构成
+  GenAI 惰性加载器首次解析的多线程验证；本轮没有执行该并发场景。
 - The last-error slot is global, not thread-local. A detail message read late
   can belong to another thread's failure. This is why it is copied immediately.
-- No Nim code runs on an OpenVINO thread. The one C callback the package
-  installs, for `CompletionQueue`, only takes an operating-system lock, records
-  a pointer and signals a condition variable; users cannot install their own.
+- Runtime 的 `CompletionQueue` 异步 trampoline 不调用 Nim 用户代码，
+  只持有操作系统锁、记录指针并发送条件变量信号，不开放用户回调。
+- GenAI 的 `StreamHandler` 在调用线程内同步执行 Nim 用户代码，使用上文的
+  Pipeline 调用保护。此合同不同于 Runtime 的异步完成通知。
 
 ## Threads
 
@@ -162,6 +186,7 @@ project. Do not close any handle while another thread uses it.
 | `InferRequest` | **Not safe.** Bind, infer and read on one thread, or give each thread its own request. One thread may drive many requests asynchronously | Stated in the API docs. The one-request-per-thread pattern is what `createInferRequest` exists for |
 | `CompletionQueue` | **Not safe** to call from several Nim threads. OpenVINO's threads write into it through the package's callback, under its own lock | Verified with ORC and ARC, valgrind and a 4 × 1000 pipeline; not under concurrent Nim callers |
 | `Tensor` | **Not safe.** Mutable storage with no lock | Two `copyFrom` calls race; `setShape` may move the storage under another thread's pointer |
+| GenAI `LlmPipeline`、`VlmPipeline`、`WhisperPipeline` | 不支持跨线程共享，包括通过别名访问 | 本版只保护调用线程内的同步重入和关闭；离线合同验证不等于线程安全验证 |
 | `Shape`, `PartialShape`, `Dimension`, `Layout`, `PreprocessPlan`, `ElementType`, `Property` | Immutable or plain values, safe to copy | They hold owned Nim data and touch no native state |
 | Exceptions | Each carries its own copied message and status | `lastErrorMessage` is read and copied before any other OpenVINO call, because the runtime keeps one global slot |
 
