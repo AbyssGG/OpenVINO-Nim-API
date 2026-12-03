@@ -17,7 +17,7 @@
 ## found rather than stopping at the first one.
 
 import std/[algorithm, os, strutils]
-import std/unicode as unicode
+from std/unicode import runes
 
 const
   fence = "```"
@@ -291,7 +291,7 @@ proc proseOnly(line: string): string =
 
 proc containsHan(text: string): bool =
   ## 只识别汉字区域，不把重音字母或 Unicode 标点当作语言混排。
-  for character in unicode.runes(text):
+  for character in runes(text):
     let value = int(character)
     if value in 0x3400 .. 0x4DBF or value in 0x4E00 .. 0x9FFF or
         value in 0xF900 .. 0xFAFF or value in 0x20000 .. 0x323AF:
