@@ -28,7 +28,7 @@ must be covered by a test.
 |---|---|---|
 | Nim | 2.2.12 for the primary job; 2.0.0 as the minimum-supported job | build, `nim check` |
 | `nimpretty` | The one shipped with the pinned Nim | `nimble format`, `nimble formatCheck` |
-| `clang-format` | Pinned in CI; configured by `.clang-format` | handwritten C |
+| `clang-format` | `.clang-format` 固定配置；当前 CI 未配置版本 pin，工具检查待补 | handwritten C |
 
 Never upgrade a formatter in the same commit as a functional change. A
 formatter upgrade is its own commit containing the configuration change and
@@ -237,6 +237,19 @@ including "to accommodate the raw layer".
   adjacent tests so a reviewer can read the contract in one place.
 - Test helpers follow production style. Do not hide test intent behind
   large duplicated blocks.
+
+## Technical writing
+
+文档遵循 [Google 技术写作规范](https://developers.google.com/style)，同时保留
+本仓库的格式约束。Google 没有统一的白皮书模板，以下结构是项目约定：
+
+- 用简洁、客观的主动表达，统一术语，首次出现时解释缩写。
+- 设计和评估按摘要、背景与范围、方案、验证、限制组织；不改写历史证据。
+- README 保留上手导航，CHANGELOG 保留版本历史，DEVLOG 保持中英文对应。
+- 区分已实现、仅编译、离线 stub、真实无模型、真实模型和未验证；
+  每项验证结论指向可复查的测试或记录。
+- 说明前提、失败行为和已知限制。不把计划、跳过或历史结果写成本轮通过。
+- Markdown 检查只验证机械规则；另行核对措辞、标题结构和证据一致性。
 
 ## Markdown
 

@@ -10,6 +10,8 @@
 import errors
 import private/conversions
 import private/genai_bridge
+import private/genai_buffers
+import private/genai_state
 import private/handles
 import raw/genai as rawGenAi
 import tensor
@@ -86,16 +88,20 @@ type
     handle: Handle[ov_genai_whisper_generation_config]
 
   LlmPipeline* = object
-    ## Owned text generation pipeline. Calls block until generation completes.
-    handle: Handle[ov_genai_llm_pipeline]
+    ## 拥有文本 Pipeline。同步调用阻塞；别名共享活跃和关闭状态。
+    ## 回调内 close 立即逻辑关闭，原生释放延迟到 C 返回；不自动停止生成。
+    ## 同一对象不支持回调重入或跨线程使用，违规重入抛 OpenVinoArgumentError。
+    handle: PipelineState[ov_genai_llm_pipeline]
 
   VlmPipeline* = object
-    ## Owned visual-language pipeline. Image inputs are OpenVINO tensors.
-    handle: Handle[ov_genai_vlm_pipeline]
+    ## 拥有视觉语言 Pipeline，采用与 LlmPipeline 相同的调用和关闭合同。
+    ## 图像 Tensor、history 和 config 必须在整个生成期间保持打开且不变。
+    handle: PipelineState[ov_genai_vlm_pipeline]
 
   WhisperPipeline* = object
-    ## Owned Whisper speech recognition pipeline. Audio is 16 kHz mono float32.
-    handle: Handle[ov_genai_whisper_pipeline]
+    ## 拥有 Whisper Pipeline，采用与 LlmPipeline 相同的共享调用状态。
+    ## 音频为 16 kHz 单声道 float32；不支持同一对象跨线程调用。
+    handle: PipelineState[ov_genai_whisper_pipeline]
 
 proc releaseGenerationConfig(native: ptr ov_genai_generation_config) {.nimcall.} =
   ov_genai_generation_config_free(native)
@@ -159,15 +165,6 @@ proc native(metrics: PerfMetrics): ptr ov_genai_perf_metrics =
 
 proc native(config: WhisperGenerationConfig): ptr ov_genai_whisper_generation_config =
   config.handle.native()
-
-proc native(pipeline: LlmPipeline): ptr ov_genai_llm_pipeline =
-  pipeline.handle.native()
-
-proc native(pipeline: VlmPipeline): ptr ov_genai_vlm_pipeline =
-  pipeline.handle.native()
-
-proc native(pipeline: WhisperPipeline): ptr ov_genai_whisper_pipeline =
-  pipeline.handle.native()
 
 proc raiseGenAiError(operation: string; status: ov_status_e) {.noreturn.} =
   var err = newException(GenAiError,
@@ -395,14 +392,9 @@ proc close*(json: JsonContainer) = json.handle.close()
 proc isClosed*(json: JsonContainer): bool = json.handle.isClosed()
 
 proc toJson*(json: JsonContainer): string =
-  var size: csize_t = 0
-  checkJsonStatus(ov_genai_json_container_to_json_string(
-    json.native(), nil, addr size), "measure JSON string")
-  if size == 0: return ""
-  result = newString(int(size))
-  checkJsonStatus(ov_genai_json_container_to_json_string(
-    json.native(), result.cstring, addr size), "copy JSON string")
-  result.setLen(int(size) - 1)
+  readGenAiString(proc (buffer: cstring; size: ptr csize_t) =
+    checkJsonStatus(ov_genai_json_container_to_json_string(
+      json.native(), buffer, size), "read JSON string"), "JSON string")
 
 proc copy*(json: JsonContainer): JsonContainer =
   var copied: ptr ov_genai_json_container = nil
@@ -503,12 +495,11 @@ proc extraContext*(history: ChatHistory): JsonContainer =
 
 proc readSizedString(sizeCall, fillCall: proc (buffer: cstring;
     size: ptr csize_t): ov_status_e {.closure.}; operation: string): string =
-  var size: csize_t = 0
-  checkGenAiStatus(sizeCall(nil, addr size), "measure " & operation)
-  if size == 0: return ""
-  result = newString(int(size))
-  checkGenAiStatus(fillCall(result.cstring, addr size), "read " & operation)
-  result.setLen(int(size) - 1)
+  readGenAiString(proc (buffer: cstring; size: ptr csize_t) =
+    if buffer == nil:
+      checkGenAiStatus(sizeCall(buffer, size), "measure " & operation)
+    else:
+      checkGenAiStatus(fillCall(buffer, size), "read " & operation), operation)
 
 proc text*(results: DecodedResults): string =
   readSizedString(
@@ -548,7 +539,7 @@ proc newLlmPipeline*(modelPath: string; device = "CPU";
     rawGenAi.genAiFunctionSymbol("ov_genai_llm_pipeline_create"), modelPath,
     device, properties, addr nativePipeline)
   checkGenAiStatus(status, "create LLM pipeline")
-  result.handle = newHandle(nativePipeline, releaseLlmPipeline,
+  result.handle = newPipelineState(nativePipeline, releaseLlmPipeline,
                             "GenAI LLM pipeline")
 
 proc close*(pipeline: LlmPipeline) = pipeline.handle.close()
@@ -561,8 +552,11 @@ proc generate*(pipeline: LlmPipeline; prompt: string;
                config = GenerationConfig()): DecodedResults =
   ## Generates one response, blocking the calling thread until it completes.
   checkCString(prompt, "GenAI prompt")
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var nativeResults: ptr ov_genai_decoded_results = nil
-  checkGenAiStatus(ov_genai_llm_pipeline_generate(pipeline.native(),
+  checkGenAiStatus(ov_genai_llm_pipeline_generate(pipelineNative,
     prompt.cstring, optionalConfig(config), nil, addr nativeResults),
     "generate text")
   result.handle = newHandle(nativeResults, releaseDecodedResults,
@@ -571,16 +565,20 @@ proc generate*(pipeline: LlmPipeline; prompt: string;
 proc generate*(pipeline: LlmPipeline; history: ChatHistory;
                config = GenerationConfig()): DecodedResults =
   ## Generates from a structured chat history.
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var nativeResults: ptr ov_genai_decoded_results = nil
   checkGenAiStatus(ov_genai_llm_pipeline_generate_with_history(
-    pipeline.native(), history.native(), optionalConfig(config), nil,
+    pipelineNative, history.native(), optionalConfig(config), nil,
     addr nativeResults), "generate from chat history")
   result.handle = newHandle(nativeResults, releaseDecodedResults,
                             "GenAI decoded results")
 
 proc invokeStream(text: cstring; args: pointer): ov_genai_streaming_status_e
     {.cdecl, raises: [].}
-proc raiseStreamCallbackError(context: StreamContext) {.noreturn.}
+proc raiseStreamCallbackError(context: StreamContext)
+  {.noreturn, raises: [GenAiCallbackError].}
 
 proc streamGenerate*(pipeline: LlmPipeline; history: ChatHistory;
                      handler: StreamHandler;
@@ -588,11 +586,14 @@ proc streamGenerate*(pipeline: LlmPipeline; history: ChatHistory;
   ## Streams a response generated from structured chat history.
   if handler == nil:
     raiseArgumentError("stream handler cannot be nil")
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var context = StreamContext(handler: handler)
   var callback = ov_genai_streamer_callback(callbackFunc: invokeStream,
                                             args: addr context)
   let status = ov_genai_llm_pipeline_generate_with_history(
-    pipeline.native(), history.native(), optionalConfig(config), addr callback,
+    pipelineNative, history.native(), optionalConfig(config), addr callback,
     nil)
   if context.callbackFailed:
     raiseStreamCallbackError(context)
@@ -600,23 +601,35 @@ proc streamGenerate*(pipeline: LlmPipeline; history: ChatHistory;
   result = context.accumulated
 
 proc startChat*(pipeline: LlmPipeline) =
-  checkGenAiStatus(ov_genai_llm_pipeline_start_chat(pipeline.native()),
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
+  checkGenAiStatus(ov_genai_llm_pipeline_start_chat(pipelineNative),
                    "start LLM chat")
 
 proc finishChat*(pipeline: LlmPipeline) =
-  checkGenAiStatus(ov_genai_llm_pipeline_finish_chat(pipeline.native()),
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
+  checkGenAiStatus(ov_genai_llm_pipeline_finish_chat(pipelineNative),
                    "finish LLM chat")
 
 proc generationConfig*(pipeline: LlmPipeline): GenerationConfig =
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var nativeConfig: ptr ov_genai_generation_config = nil
   checkGenAiStatus(ov_genai_llm_pipeline_get_generation_config(
-    pipeline.native(), addr nativeConfig), "get LLM generation config")
+    pipelineNative, addr nativeConfig), "get LLM generation config")
   result.handle = newHandle(nativeConfig, releaseGenerationConfig,
                             "GenAI generation config")
 
 proc setGenerationConfig*(pipeline: LlmPipeline; config: GenerationConfig) =
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   checkGenAiStatus(ov_genai_llm_pipeline_set_generation_config(
-    pipeline.native(), config.native()), "set LLM generation config")
+    pipelineNative, config.native()), "set LLM generation config")
 
 proc invokeStream(text: cstring; args: pointer): ov_genai_streaming_status_e
     {.cdecl, raises: [].} =
@@ -655,10 +668,13 @@ proc streamGenerate*(pipeline: LlmPipeline; prompt: string;
   if handler == nil:
     raiseArgumentError("stream handler cannot be nil")
   checkCString(prompt, "GenAI prompt")
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var context = StreamContext(handler: handler)
   var callback = ov_genai_streamer_callback(callbackFunc: invokeStream,
                                             args: addr context)
-  let status = ov_genai_llm_pipeline_generate(pipeline.native(),
+  let status = ov_genai_llm_pipeline_generate(pipelineNative,
     prompt.cstring, optionalConfig(config), addr callback, nil)
   if context.callbackFailed:
     raiseStreamCallbackError(context)
@@ -674,7 +690,7 @@ proc newVlmPipeline*(modelPath: string; device = "CPU";
     rawGenAi.genAiFunctionSymbol("ov_genai_vlm_pipeline_create"), modelPath,
     device, properties, addr nativePipeline)
   checkGenAiStatus(status, "create VLM pipeline")
-  result.handle = newHandle(nativePipeline, releaseVlmPipeline,
+  result.handle = newPipelineState(nativePipeline, releaseVlmPipeline,
                             "GenAI VLM pipeline")
 
 proc close*(pipeline: VlmPipeline) = pipeline.handle.close()
@@ -689,8 +705,11 @@ proc generate*(pipeline: VlmPipeline; prompt: string;
   for i, image in images:
     rawImages[i] = image.unsafeNativeHandle()
   let imagePointer = if rawImages.len == 0: nil else: addr rawImages[0]
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var nativeResults: ptr ov_genai_vlm_decoded_results = nil
-  checkGenAiStatus(ov_genai_vlm_pipeline_generate(pipeline.native(),
+  checkGenAiStatus(ov_genai_vlm_pipeline_generate(pipelineNative,
     prompt.cstring, imagePointer, csize_t(rawImages.len),
     optionalConfig(config), nil, addr nativeResults), "generate visual text")
   result.handle = newHandle(nativeResults, releaseVlmResults,
@@ -704,9 +723,12 @@ proc generate*(pipeline: VlmPipeline; history: ChatHistory;
   for i, image in images:
     rawImages[i] = image.unsafeNativeHandle()
   let imagePointer = if rawImages.len == 0: nil else: addr rawImages[0]
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var nativeResults: ptr ov_genai_vlm_decoded_results = nil
   checkGenAiStatus(ov_genai_vlm_pipeline_generate_with_history(
-    pipeline.native(), history.native(), imagePointer, csize_t(rawImages.len),
+    pipelineNative, history.native(), imagePointer, csize_t(rawImages.len),
     optionalConfig(config), nil, addr nativeResults),
     "generate visual response from chat history")
   result.handle = newHandle(nativeResults, releaseVlmResults,
@@ -723,10 +745,13 @@ proc streamGenerate*(pipeline: VlmPipeline; prompt: string;
   for i, image in images:
     rawImages[i] = image.unsafeNativeHandle()
   let imagePointer = if rawImages.len == 0: nil else: addr rawImages[0]
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var context = StreamContext(handler: handler)
   var callback = ov_genai_streamer_callback(callbackFunc: invokeStream,
                                             args: addr context)
-  let status = ov_genai_vlm_pipeline_generate(pipeline.native(),
+  let status = ov_genai_vlm_pipeline_generate(pipelineNative,
     prompt.cstring, imagePointer, csize_t(rawImages.len),
     optionalConfig(config), addr callback, nil)
   if context.callbackFailed:
@@ -744,11 +769,14 @@ proc streamGenerate*(pipeline: VlmPipeline; history: ChatHistory;
   for i, image in images:
     rawImages[i] = image.unsafeNativeHandle()
   let imagePointer = if rawImages.len == 0: nil else: addr rawImages[0]
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var context = StreamContext(handler: handler)
   var callback = ov_genai_streamer_callback(callbackFunc: invokeStream,
                                             args: addr context)
   let status = ov_genai_vlm_pipeline_generate_with_history(
-    pipeline.native(), history.native(), imagePointer, csize_t(rawImages.len),
+    pipelineNative, history.native(), imagePointer, csize_t(rawImages.len),
     optionalConfig(config), addr callback, nil)
   if context.callbackFailed:
     raiseStreamCallbackError(context)
@@ -756,33 +784,40 @@ proc streamGenerate*(pipeline: VlmPipeline; history: ChatHistory;
   result = context.accumulated
 
 proc startChat*(pipeline: VlmPipeline) =
-  checkGenAiStatus(ov_genai_vlm_pipeline_start_chat(pipeline.native()),
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
+  checkGenAiStatus(ov_genai_vlm_pipeline_start_chat(pipelineNative),
                    "start VLM chat")
 
 proc finishChat*(pipeline: VlmPipeline) =
-  checkGenAiStatus(ov_genai_vlm_pipeline_finish_chat(pipeline.native()),
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
+  checkGenAiStatus(ov_genai_vlm_pipeline_finish_chat(pipelineNative),
                    "finish VLM chat")
 
 proc generationConfig*(pipeline: VlmPipeline): GenerationConfig =
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var nativeConfig: ptr ov_genai_generation_config = nil
   checkGenAiStatus(ov_genai_vlm_pipeline_get_generation_config(
-    pipeline.native(), addr nativeConfig), "get VLM generation config")
+    pipelineNative, addr nativeConfig), "get VLM generation config")
   result.handle = newHandle(nativeConfig, releaseGenerationConfig,
                             "GenAI generation config")
 
 proc setGenerationConfig*(pipeline: VlmPipeline; config: GenerationConfig) =
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   checkGenAiStatus(ov_genai_vlm_pipeline_set_generation_config(
-    pipeline.native(), config.native()), "set VLM generation config")
+    pipelineNative, config.native()), "set VLM generation config")
 
 proc text*(results: VlmDecodedResults): string =
-  var size: csize_t = 0
-  checkGenAiStatus(ov_genai_vlm_decoded_results_get_string(
-    results.handle.native(), nil, addr size), "measure VLM result")
-  if size == 0: return ""
-  result = newString(int(size))
-  checkGenAiStatus(ov_genai_vlm_decoded_results_get_string(
-    results.handle.native(), result.cstring, addr size), "read VLM result")
-  result.setLen(int(size) - 1)
+  readGenAiString(proc (buffer: cstring; size: ptr csize_t) =
+    checkGenAiStatus(ov_genai_vlm_decoded_results_get_string(
+      results.native(), buffer, size), "read VLM result"), "VLM result")
 
 proc close*(results: VlmDecodedResults) = results.handle.close()
 
@@ -802,23 +837,29 @@ proc newWhisperPipeline*(modelPath: string; device = "CPU";
     rawGenAi.genAiFunctionSymbol("ov_genai_whisper_pipeline_create"), modelPath,
     device, properties, addr nativePipeline)
   checkGenAiStatus(status, "create Whisper pipeline")
-  result.handle = newHandle(nativePipeline, releaseWhisperPipeline,
+  result.handle = newPipelineState(nativePipeline, releaseWhisperPipeline,
                             "GenAI Whisper pipeline")
 
 proc close*(pipeline: WhisperPipeline) = pipeline.handle.close()
 proc isClosed*(pipeline: WhisperPipeline): bool = pipeline.handle.isClosed()
 
 proc generationConfig*(pipeline: WhisperPipeline): WhisperGenerationConfig =
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var nativeConfig: ptr ov_genai_whisper_generation_config = nil
   checkGenAiStatus(ov_genai_whisper_pipeline_get_generation_config(
-    pipeline.native(), addr nativeConfig), "get Whisper generation config")
+    pipelineNative, addr nativeConfig), "get Whisper generation config")
   result.handle = newHandle(nativeConfig, releaseWhisperConfig,
                             "GenAI Whisper config")
 
 proc setGenerationConfig*(pipeline: WhisperPipeline;
                           config: WhisperGenerationConfig) =
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   checkGenAiStatus(ov_genai_whisper_pipeline_set_generation_config(
-    pipeline.native(), config.native()), "set Whisper generation config")
+    pipelineNative, config.native()), "set Whisper generation config")
 
 proc newWhisperGenerationConfig*(): WhisperGenerationConfig =
   var nativeConfig: ptr ov_genai_whisper_generation_config = nil
@@ -938,14 +979,9 @@ proc whisperConfigString(config: WhisperGenerationConfig;
     getter: proc (native: ptr ov_genai_whisper_generation_config;
                   buffer: cstring; size: ptr csize_t): ov_status_e {.closure.};
     operation: string): string =
-  var size: csize_t = 0
-  checkGenAiStatus(getter(config.native(), nil, addr size),
-                   "measure " & operation)
-  if size == 0: return ""
-  result = newString(int(size))
-  checkGenAiStatus(getter(config.native(), result.cstring, addr size),
-                   "read " & operation)
-  result.setLen(int(size) - 1)
+  readGenAiString(proc (buffer: cstring; size: ptr csize_t) =
+    checkGenAiStatus(getter(config.native(), buffer, size),
+      "read " & operation), operation)
 
 proc language*(config: WhisperGenerationConfig): string =
   whisperConfigString(config,
@@ -1078,8 +1114,11 @@ proc transcribe*(pipeline: WhisperPipeline; audio: openArray[float32];
   if audio.len == 0:
     raiseArgumentError("audio input must contain at least one sample")
   let rawAudio = if audio.len == 0: nil else: unsafeAddr audio[0]
+  let state = pipeline.handle
+  let pipelineNative = state.beginCall()
+  defer: state.finishCall()
   var nativeResults: ptr ov_genai_whisper_decoded_results = nil
-  checkGenAiStatus(ov_genai_whisper_pipeline_generate(pipeline.native(),
+  checkGenAiStatus(ov_genai_whisper_pipeline_generate(pipelineNative,
     rawAudio, csize_t(audio.len), optionalWhisperConfig(config),
     addr nativeResults), "transcribe audio")
   result.handle = newHandle(nativeResults, releaseWhisperResults,
@@ -1105,16 +1144,10 @@ proc transcriptionCount*(results: WhisperDecodedResults): int =
 
 proc transcription*(results: WhisperDecodedResults; index = 0): string =
   if index < 0: raiseArgumentError("transcription index cannot be negative")
-  var size: csize_t = 0
-  checkGenAiStatus(ov_genai_whisper_decoded_results_get_text_at(
-    results.handle.native(), csize_t(index), nil, addr size),
-    "measure transcription")
-  if size == 0: return ""
-  result = newString(int(size))
-  checkGenAiStatus(ov_genai_whisper_decoded_results_get_text_at(
-    results.handle.native(), csize_t(index), result.cstring, addr size),
-    "read transcription")
-  result.setLen(int(size) - 1)
+  readGenAiString(proc (buffer: cstring; size: ptr csize_t) =
+    checkGenAiStatus(ov_genai_whisper_decoded_results_get_text_at(
+      results.native(), csize_t(index), buffer, size),
+      "read transcription"), "transcription")
 
 proc score*(results: WhisperDecodedResults; index = 0): float32 =
   if index < 0: raiseArgumentError("transcription index cannot be negative")
@@ -1147,14 +1180,10 @@ proc chunkAt*(results: WhisperDecodedResults; index: int): WhisperChunk =
 proc close*(chunk: WhisperChunk) = chunk.handle.close()
 
 proc chunkText*(chunk: WhisperChunk): string =
-  var size: csize_t = 0
-  checkGenAiStatus(ov_genai_whisper_decoded_result_chunk_get_text(
-    chunk.native(), nil, addr size), "measure transcription chunk")
-  if size == 0: return ""
-  result = newString(int(size))
-  checkGenAiStatus(ov_genai_whisper_decoded_result_chunk_get_text(
-    chunk.native(), result.cstring, addr size), "read transcription chunk")
-  result.setLen(int(size) - 1)
+  readGenAiString(proc (buffer: cstring; size: ptr csize_t) =
+    checkGenAiStatus(ov_genai_whisper_decoded_result_chunk_get_text(
+      chunk.native(), buffer, size), "read transcription chunk"),
+    "transcription chunk")
 
 proc chunkTimestamps*(chunk: WhisperChunk): tuple[startTime, endTime: float32] =
   var startTime, endTime: cfloat = 0

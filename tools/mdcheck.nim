@@ -26,7 +26,8 @@ const
     ## Link texts that describe the act of clicking instead of the
     ## destination.
 
-  skippedDirs = [".git", ".nim_runtime", "build", "nimcache", "htmldocs"]
+  skippedDirs = [".git", ".qoder", ".nim_runtime", "build", "nimcache", "htmldocs"]
+    ## .qoder 保存 IDE 生成内容，不属于项目文档；其他隐藏目录仍然检查。
     ## Directories that never contain repository documentation. Pruning them
     ## keeps the walk fast and avoids reporting vendored or generated text.
     ## setup-nim-action installs its toolchain under `.nim_runtime` in CI; its
@@ -50,7 +51,7 @@ const
 type Problem = tuple[line: int, message: string]
   ## A single finding. `line` is 0 for whole-file problems.
 
-proc collectMarkdown(dir: string, acc: var seq[string]) =
+proc collectMarkdown*(dir: string, acc: var seq[string]) =
   ## Appends every Markdown file below `dir` to `acc`, pruning
   ## `skippedDirs`.
   for kind, path in walkDir(dir):
@@ -73,7 +74,7 @@ proc checkFileShape(raw: string, problems: var seq[Problem]) =
   elif raw[^1] != '\n':
     problems.add((0, "missing final newline"))
 
-proc checkMarkdown(path: string): seq[Problem] =
+proc checkMarkdown*(path: string): seq[Problem] =
   ## Returns every problem found in the document at `path`.
   result = @[]
   let raw = readFile(path)
@@ -303,4 +304,5 @@ proc main() =
   if failed:
     quit(1)
 
-main()
+when isMainModule:
+  main()

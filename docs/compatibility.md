@@ -3,9 +3,25 @@
 What has actually been run, and what has not. A combination appears in the
 verified table only if a test was executed on it and passed.
 
-## Verified
+## 0.2.3 本地候选验证
 
-Two hosts, both running every task in the list at the end of this document.
+本轮 Windows x64 使用 Nim `2.2.12`、GCC `11.1.0`、Runtime
+`2026.4.1` 和 GenAI `2026.4.1.0`。版本仍是未发布候选。
+
+- 离线合同：11 个子进程场景，覆盖 ORC/ARC × Debug/Release。
+- 真实头文件：150 个固定声明和三个构造器对照，以及三项布局/回调探针。
+- 真实无模型：九项 GenAI smoke，在 ORC/ARC 下执行，包含 153 个符号解析。
+- 本轮完整命令、退出码及未验证项见
+  [0.2.3 实施记录](next-version-assessment.md#023-本地候选实施记录)。
+
+离线 stub 不证明原生模型生命周期；无模型 smoke 不证明推理成功。
+最低 Nim、Linux、Valgrind、真实 GenAI 模型、GPU/NPU 和远程 CI
+未在本轮执行。下面的多主机记录属于历史版本，不能代替本轮回归。
+
+## Historical verification
+
+Two historical hosts ran the original Runtime task list at the end of this
+document; the new GenAI tasks were not part of that run.
 
 | Component | Windows host | Linux host |
 |---|---|---|
@@ -96,7 +112,8 @@ the matching Runtime and Tokenizers libraries under ORC and ARC. Real CPU
 generation succeeded with TinyLlama 1.1B INT4 and Whisper Tiny; the suite also
 checks all 153 C API symbols, chat history, streaming stop/error handling,
 properties, transcription chunks, scores and metrics. VLM execution against a
-real model and GenAI on Windows, macOS, GPU or NPU have not been tested. See
+real model and GenAI on Windows, macOS, GPU or NPU were not tested in that
+0.2.2 run. The 0.2.3 Windows no-model evidence is recorded above. See
 [the GenAI guide](genai.md) for setup and scope.
 
 ## Not verified

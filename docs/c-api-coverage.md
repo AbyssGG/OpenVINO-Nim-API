@@ -48,7 +48,8 @@ lazily resolved, and importing `openvino` does not load GenAI.
 
 The Linux GenAI library candidates are `libopenvino_genai_c.so`, then
 `libopenvino_genai_c.so.2641` and earlier patch SONAMEs. Windows and macOS
-candidates are declared, but GenAI has only been tested on Linux x86_64 here.
+candidates are declared. Historical model verification used Linux x86_64;
+the 0.2.3 candidate also has Windows x64 real-library, no-model verification.
 Set `OPENVINO_GENAI_C_LIBRARY` or compile with
 `-d:openvinoGenAiLib=<full path>` when the library is not on the loader path.
 The tokenizer plugin path remains the GenAI runtime's responsibility and is
@@ -118,14 +119,23 @@ evidence, including the upstream defects listed below, is recorded in
 
 ## GenAI test coverage
 
-The runtime-free unit suite checks that importing the optional managed and raw
-modules does not load native libraries, and checks the tracked symbol set. The
-real-model `nimble testGenAi` suite resolves all 153 symbols, tests JSON/chat
-ownership, generation settings, LLM text/chat/streaming/property forwarding
-and Whisper transcription/chunks/metrics on CPU under ORC and ARC. Local
-validation used the pinned Linux x86_64 GenAI C API, Tokenizers and Runtime
-libraries plus TinyLlama and OpenVINO Whisper Tiny models. It has not run VLM
-generation against a model, nor Windows/macOS, GPU or NPU GenAI.
+无运行库单测验证惰性导入、符号集合、C 桥实参和字符串合同。本轮 `0.2.3`
+按以下层次验证，不将符号解析或 stub 称为全量 ABI/真实生命周期验证：
+
+| 检查 | 证据范围 |
+|---|---|
+| `tools/check_genai_headers.py` | 固定八头文件逐声明对照：150 个固定签名、三个构造器；擦除 const，保留指针层级 |
+| `nimble testGenAiAbi` | 真实头文件的四种枚举宽度/常量、`streamer_callback` 布局及 C→Nim 调用 |
+| `nimble testGenAiLoader` | 缺库/缺符号、显式路径优先级和失败重试；不完整 stub |
+| `nimble testGenAiContract` | 三种 Pipeline 及四流式重载的重入/关闭/失败清理、result/metrics 释放计数；独立 stub |
+| `nimble testGenAiSmoke` | 真实库 153 个符号解析、JSON/history、配置和关闭；无需模型 |
+| `nimble testGenAi` | 真实 LLM/Whisper 模型、音频、结果与回调；本轮未运行 |
+
+本轮 Windows x64 的头文件、合同及真实无模型测试通过，完整日志见
+[0.2.3 实施记录](next-version-assessment.md#023-本地候选实施记录)。
+历史 `0.2.2` 曾在 Linux x86_64 CPU、ORC/ARC 下使用 TinyLlama 和
+OpenVINO Whisper Tiny 通过真模型测试，不代表新代码已重跑。VLM 真模型、
+Windows 真模型、macOS 及 GenAI GPU/NPU 未验证。
 
 The C++ GenAI API includes pipeline families that the pinned C headers do not
 expose, such as image/video generation, speech generation and embedding or

@@ -10,16 +10,21 @@ Corporation 的认可或附属关系。** OpenVINO 是 Intel Corporation 的商�
 
 ## 项目状态
 
-版本 `0.2.2` 增加可选的 OpenVINO GenAI C API，覆盖文本/聊天生成、视觉语言生成和
-Whisper，并修复剩余正确性问题。详见[发布说明](RELEASE_NOTES.md)和
-[GenAI 指南](docs/genai.md)。GenAI 需要单独安装匹配的本机库；目前仅在 Linux
-x86_64 CPU 上对真实 LLM 和 Whisper 模型完成验证。
+版本 `0.2.3` 是未发布候选。新增 GenAI Pipeline 重入拒绝、同步回调中
+延迟关闭、字符串返回容量校验，以及离线生命周期和真实头文件 ABI 探针。
+公共调用签名、Runtime `2026.4.1` 和 GenAI `2026.4.1.0` 基线不变。
+详见[发布说明](RELEASE_NOTES.md)和 [GenAI 指南](docs/genai.md)。
 
-版本 `0.2.1` 已于 2026-11-15 发布，包含正确性和内存安全修复，详见[GitHub Release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.1) 和[发布说明](RELEASE_NOTES.md)。
+Windows 真实库无模型检查不等于真实推理；Linux CPU LLM/Whisper 通过记录属于
+历史 `0.2.2`，不能替代本候选回归。参见
+[本轮验证记录](docs/next-version-assessment.md#023-本地候选实施记录)。
+本次未发布制品、下载模型或修改 Resonance。
+
+版本 `0.2.1` 已于 2026-11-15 发布，包含正确性和内存安全修复，详见[GitHub Release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.1) 和[0.2.1 变更记录](CHANGELOG.md#021)。
 
 版本 `0.2.0` 已于 2026-10-18 发布（[GitHub Release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.0)），新增异步推理（`startAsync`、`wait`、
-`waitFor`、`cancel` 与 `CompletionQueue`，不在 OpenVINO 线程上运行任何 Nim 代码，
-因此不提供用户回调）、动态与部分形状（`PartialShape`、`Port.partialShape`、
+`waitFor`、`cancel` 与 `CompletionQueue`，Runtime trampoline 不执行 Nim
+用户回调；GenAI 同步回调使用独立合同）、动态与部分形状（`PartialShape`、`Port.partialShape`、
 `Model.reshape`）以及声明式 Layout 与预处理（`PreprocessPlan`、
 `applyPreprocessing`）。开发记录见
 [OPENVINO_NIM_0.2_DEVELOPMENT_PLAN.md](OPENVINO_NIM_0.2_DEVELOPMENT_PLAN.md)，
@@ -31,7 +36,7 @@ x86_64 CPU 上对真实 LLM 和 Whisper 模型完成验证。
 版本 `0.1.1` 已于 2026-10-18 发布，针对 OpenVINO `2026.4.1`（同时兼容并已验证
 `2026.4.0`）。请从
 [GitHub Release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.1.1)
-下载四个校验过的源码资产。当前已经实测验证的范围是：
+下载该历史版本的源码资产。以下是历史验证范围，不代表本候选重新执行：
 
 - Windows 11 x86_64（Nim 2.2.12）与 Ubuntu 26.04 x86_64（Nim 2.2.4）；
 - OpenVINO Runtime `2026.4.1`（build `22982`）与 `2026.4.0`（build `22959`）；
@@ -52,6 +57,10 @@ macOS 尚未验证。请求池与 remote context 仍在路线图中。请查看�
 [兼容性矩阵](docs/compatibility.md)和[路线图](docs/roadmap.md)。
 
 ## 快速开始
+
+`0.2.3` 尚无发布 tag。测试候选时，检出对应分支或提交，配置 Runtime 环境，
+再在候选源码目录运行 `nimble install`。包索引和仓库 URL 安装可能选择已发布
+的 tag；安装后须核对版本。
 
 1. 安装 OpenVINO Runtime `2026.4.x`。Windows 使用 CMD 调用 `setupvars.bat`；
    Linux 在 Bash 中使用 `source` 加载 `setupvars.sh`。后续命令在同一会话执行。

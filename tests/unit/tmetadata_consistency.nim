@@ -10,7 +10,7 @@
 ## They deliberately do not assert anything about an installed runtime.
 ## Runtime version discovery is covered by the integration tests.
 
-import std/[strutils, unittest]
+import std/[os, strutils, unittest]
 
 import openvino
 
@@ -85,6 +85,24 @@ suite "package metadata":
       minimum = parseVersionTriple(MinimumNimVersion)
       current = parseVersionTriple(NimVersion)
     check current >= minimum
+
+suite "current release documents":
+  test "both README declarations name the current package version":
+    let root = currentSourcePath().parentDir.parentDir.parentDir
+    for entry in [("README.md", "Version `"),
+                  ("README_zh-CN.md", "版本 `")]:
+      let content = readFile(root / entry[0])
+      let position = content.find(entry[1])
+      checkpoint(entry[0])
+      require position >= 0
+      check content[position + entry[1].len .. ^1].split('`')[0] ==
+        PackageVersion
+
+  test "release notes title names the current version, not a historical one":
+    let root = currentSourcePath().parentDir.parentDir.parentDir
+    let content = readFile(root / "RELEASE_NOTES.md")
+    check content.startsWith("# " & ProjectDisplayName & " " &
+      PackageVersion & "\n")
 
 suite "pinned OpenVINO baseline":
   test "target version decomposes into the declared major and minor":

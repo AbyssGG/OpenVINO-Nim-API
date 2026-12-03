@@ -11,6 +11,49 @@ and the OpenVINO runtime baseline evolve independently:
 - **OpenVINO compatibility** changes to the pinned runtime and header
   baseline.
 
+## Unreleased
+
+暂无已完成且尚未归入版本的改动。
+
+## 0.2.3 — 本地候选，未发布
+
+### Nim API 稳定性
+
+- 三种 GenAI Pipeline 共享活跃状态；同对象/别名的生成、转录、chat 和配置
+  重入在进入 C 前拒绝。回调中关闭立即逻辑生效，C 返回后只释放一次。
+- 四个流式重载保留 `CatchableError` → STOP → `GenAiCallbackError` 转换；
+  未关闭对象在原生失败、缺符号或回调异常后恢复可调用状态。
+- 两阶段字符串读取统一校验 `int` 容量、返回大小和末尾 NUL；保留原生状态
+  异常，不自动重试。返回校验不能防止原生越界写。
+- 修正 Handle 释放顺序注释，增加释放重入及失败后不重试回归，不改变所有权。
+- 公共类型、签名、默认设备与导入路径不变；不修改 Resonance。
+
+### 验证与兼容性
+
+- 新增 `testGenAiContract`，以独立 stub 验证三种 Pipeline、四个流式重载、
+  回调关闭/重入、错误恢复及 result/metrics 释放计数，覆盖完整内存/构建矩阵。
+- 新增 `testGenAiAbi`，验证固定真实头文件的四类枚举与 callback 布局/调用；
+  逐声明工具单独核对 150 个固定函数和三个构造器，未发现签名差异。
+- 扩展真实无模型 smoke 的 Whisper 配置和 history/JSON 独立存活测试；
+  真实模型回归增加生命周期和回调边界，当前仅编译，不记为推理通过。
+- Runtime `2026.4.1`、GenAI `2026.4.1.0`、Nim 最低 `2.0.0` 和主版本
+  `2.2.12` 不变。具体结果及未验证范围见[实施记录](docs/next-version-assessment.md#023-本地候选实施记录)。
+- 文档采用 Google 技术写作约定；元数据检查同时覆盖中英文 README 和发布说明。
+  远程 CI 仅配置；未创建 tag、归档或正式发布制品。
+
+### 延续的稳定性与开发检查
+
+- Markdown 扫描排除 `.qoder` 生成目录，保留项目文档和其他隐藏目录的严格检查，
+  并增加临时目录回归测试。
+- 增加 `nimble testGenAiLoader`：子进程隔离缺库、缺符号、失败后重试、编译期
+  路径优先级和显式路径不回退，覆盖 ORC/ARC、Debug/Release，并接入 CI。
+- 增加 C 适配器离线边界测试：0–16 对属性的顺序与数量、输出和状态透传、
+  17 对属性及嵌入 NUL 的拒绝；三种 managed pipeline 均补充参数校验。
+- 将真实库无模型检查拆为 `nimble testGenAiSmoke`，补充配置和 JSON/history
+  的关闭与失败路径；`nimble testGenAi` 仍先执行 smoke 再运行真模型测试。
+- 上述首批改动当时保留 `0.2.2`，现归入 `0.2.3` 候选；OpenVINO/GenAI
+  基线不变。离线探针不代表真实推理或全量上游 C ABI 已通过验证。
+
 ## 0.2.2
 
 Release focused on the optional OpenVINO GenAI C API and remaining correctness

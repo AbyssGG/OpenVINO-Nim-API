@@ -10,9 +10,6 @@
 import std/[os, strutils, unittest]
 
 import openvino
-import openvino/raw/genai as rawGenAi
-
-const expectedSymbols = rawGenAi.GenAiApiSymbols
 
 proc loadFloatSamples(path: string): seq[float32] =
   let byteCount = getFileSize(path)
@@ -28,79 +25,7 @@ proc loadFloatSamples(path: string): seq[float32] =
   if readCount != int(byteCount):
     raise newException(IOError, "audio sample file was truncated while reading")
 
-suite "OpenVINO GenAI C API":
-  test "all pinned C header symbols are exported by the installed library":
-    let missing = rawGenAi.missingGenAiSymbols(expectedSymbols)
-    checkpoint("missing symbols: " & $missing)
-    check missing.len == 0
-
-  test "JSON and chat history manage owned C handles":
-    let message = jsonFromString("""{"role":"user","content":"hello"}""")
-    check "hello" in message.toJson()
-    check newJsonObject().toJson() == "{}"
-    check newJsonArray().toJson() == "[]"
-    check message.copy().toJson() == message.toJson()
-    let history = newChatHistory()
-    history.pushBack(message)
-    check history.len() == 1
-    check not history.isEmpty()
-    check "hello" in history.firstMessage().toJson()
-    check "hello" in history.messageAt(0).toJson()
-    check "hello" in history.messages().toJson()
-    check "hello" in history.lastMessage().toJson()
-    let tools = jsonFromString("""[{"type":"function"}]""")
-    history.setTools(tools)
-    check history.tools().toJson() == tools.toJson()
-    let context = jsonFromString("""{"trace":"test"}""")
-    history.setExtraContext(context)
-    check history.extraContext().toJson() == context.toJson()
-    let fromJson = chatHistoryFromJson(jsonFromString(
-      """[{"role":"user","content":"from array"}]"""))
-    check fromJson.len() == 1
-    check "from array" in fromJson.firstMessage().toJson()
-    history.popBack()
-    check history.isEmpty()
-    history.pushBack(message)
-    history.clear()
-    check history.isEmpty()
-
-  test "generation configuration accepts and validates settings":
-    let config = newGenerationConfig()
-    config.setMaxNewTokens(8)
-    config.setDoSample(false)
-    config.setTemperature(0.0)
-    config.setStopStrings(["<END>", "###"])
-    config.setStopStrings([]) # clearing an array must pass a non-null C pointer
-    config.setStopCriteria(scEarly)
-    config.validate()
-    check config.maxNewTokens() == 8
-
-    let allSettings = newGenerationConfig()
-    allSettings.setMaxLength(128)
-    allSettings.setMinNewTokens(1)
-    allSettings.setIgnoreEos(false)
-    allSettings.setEcho(false)
-    allSettings.setLogprobs(1)
-    allSettings.setIncludeStopString(true)
-    allSettings.setStopTokenIds([2'i64])
-    allSettings.setNumBeamGroups(1)
-    allSettings.setNumBeams(1)
-    allSettings.setDiversityPenalty(0.0)
-    allSettings.setLengthPenalty(1.0)
-    allSettings.setNumReturnSequences(1)
-    allSettings.setNoRepeatNgramSize(0)
-    allSettings.setTopP(1.0)
-    allSettings.setTopK(40)
-    allSettings.setMinP(0.0)
-    allSettings.setRepetitionPenalty(1.0)
-    allSettings.setPresencePenalty(0.0)
-    allSettings.setFrequencyPenalty(0.0)
-    allSettings.setRngSeed(42)
-    allSettings.setAssistantConfidenceThreshold(0.5)
-    allSettings.setNumAssistantTokens(3)
-    allSettings.setMaxNgramSize(3)
-    allSettings.setEosTokenId(2)
-
+suite "OpenVINO GenAI 真模型集成":
   test "LLM text, history, streaming, properties and metrics work on CPU":
     let modelPath = getEnv("OPENVINO_GENAI_TEST_MODEL")
     check modelPath.len > 0
@@ -177,6 +102,34 @@ suite "OpenVINO GenAI C API":
     check pipeline.streamGenerate(history, proc (piece: string): StreamAction =
       streamContinue, config).len > 0
 
+    var reentryRejected = false
+    discard pipeline.streamGenerate("Say hello.", proc (_: string):
+        StreamAction =
+      try:
+        pipeline.startChat()
+      except OpenVinoArgumentError:
+        reentryRejected = true
+      streamStop, config)
+    check reentryRejected
+    check pipeline.generate("Say hi.", config).text().len > 0
+    let alias = pipeline
+    var closedDuringCallback = false
+    discard pipeline.streamGenerate("Say hello.", proc (_: string):
+        StreamAction =
+      alias.close()
+      closedDuringCallback = pipeline.isClosed()
+      streamStop, config)
+    check closedDuringCallback
+    pipeline.close()
+    check response.text().len > 0
+    response.close()
+    check metrics.generatedTokenCount() > 0
+    metrics.close()
+    let historyMetrics = historyResult.generationMetrics()
+    historyMetrics.close()
+    check historyResult.text().len > 0
+    historyResult.close()
+
   test "Whisper configuration, timestamps, scores and metrics work on CPU":
     let modelPath = getEnv("OPENVINO_GENAI_TEST_WHISPER_MODEL")
     let audioPath = getEnv("OPENVINO_GENAI_TEST_AUDIO_F32")
@@ -246,3 +199,10 @@ suite "OpenVINO GenAI C API":
     check config.beginSuppressTokens() == @[220'i64, 50257'i64]
     check config.suppressTokens() == @[1'i64, 2'i64, 7'i64]
     pipeline.setGenerationConfig(pipeline.generationConfig())
+    pipeline.close()
+    check result.text().len > 0
+    result.close()
+    check metrics.generatedTokenCount() > 0
+    check chunk.chunkText().len > 0
+    metrics.close()
+    chunk.close()
