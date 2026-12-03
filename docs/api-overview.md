@@ -3,7 +3,10 @@
 OpenVINO Nim API has a managed surface and explicit raw C layers. The managed
 surface is the compatibility target for application code; raw modules mirror
 the pinned OpenVINO Runtime 2026.5.0 and GenAI 2026.5.0.0 C headers and are
-intentionally less safe. GenAI 仅绑定原有八个功能头文件，新版 TTS C API 尚未绑定。
+intentionally less safe. GenAI binds only the original eight functional
+headers; new TTS C APIs remain unbound. The goal is
+[near-1:1 official C API alignment](roadmap.md#official-c-api-alignment), with
+raw coverage reported separately from optional managed wrappers.
 
 ## Managed modules
 

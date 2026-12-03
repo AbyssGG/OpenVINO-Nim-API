@@ -1,60 +1,77 @@
 # OpenVINO Nim API 0.2.4
 
-OpenVINO 基线升级候选，尚未正式发布；没有本版 tag 或下载制品。
+Unreleased OpenVINO baseline-upgrade candidate. No tag or downloadable
+release artifacts exist for this version.
 
-## 摘要
+## Summary
 
-Runtime 更新为 `2026.5.0`（build `23836`），GenAI 为 `2026.5.0.0`。
-CI 固定 Windows/Linux cp312 wheel 的官方 URL 与 SHA256；加载器候选和
-版本检查同步更新。Nim 最低 `2.0.0`、主版本 `2.2.12` 与公共调用签名不变。
+Runtime moves to `2026.5.0` (build `23836`), with GenAI `2026.5.0.0`.
+CI pins official Windows/Linux cp312 wheel URLs and SHA256 digests; loader
+candidates and version checks are updated together. Minimum Nim `2.0.0`,
+primary Nim `2.2.12` and public call signatures remain unchanged.
 
-## 验证与限制
+## Verification and limitations
 
-升级前保持 `0.2.3` 源码及 `2026.4.1` pin 不变，隔离运行新版完整 SDK。
-828 次检查通过；四组 CPU 矩阵各有一项旧版号守卫失败，推理检查均通过。
-此记录不等于更新后全绿。升级后的两轮独立验收现均通过：完整 SDK 的
-32 个命令、992 次检查，以及 Windows wheel 的 22 个命令、811 次检查；
-全部退出 `0`，版本守卫无例外。两份 CI wheel 的官方完整摘要与头文件核验
-也通过。详细范围见[兼容性记录](docs/compatibility.md)。
+Before the update, the new complete SDK ran in isolation against unchanged
+`0.2.3` source and the `2026.4.1` pin: 828 checks passed, while each of four
+CPU configurations failed its old-version guard. All inference checks passed;
+this was not an all-green post-update run. After the update, independent SDK
+acceptance passed 32 commands/992 checks and Windows wheel acceptance passed
+22 commands/811 checks. All commands exited `0`, without version-guard
+exceptions. Official full digests and headers of both CI wheels matched.
 
-原有 Runtime 18 个 C 头文件及 GenAI 八个功能头文件与旧版逐字节一致。
-GenAI 保留 150 个固定声明和三个构造器适配器，不声称覆盖新版全部 C API：
-`speech_generation_config.h` 和 `text2speech_pipeline.h` 尚未绑定。
-本轮未验证 Linux 执行、GPU/NPU、GenAI 真模型、最低 Nim 或 Valgrind。
-不下载模型，不修改 Resonance；不将历史 CI 结果归入本候选。
+PR #7 and merged main CI subsequently passed, adding Linux Runtime and
+minimum Nim compile/unit evidence. These are separate from the local runs;
+see [compatibility](docs/compatibility.md#remote-ci-and-merge-results).
 
-## 0.2.3 历史稳定性候选
+The original 18 Runtime C headers and eight GenAI functional headers are
+byte-identical to the previous baseline. GenAI retains 150 fixed declarations
+and three constructor adapters, not the complete new C API:
+`speech_generation_config.h` and `text2speech_pipeline.h` remain unbound.
+New-baseline GPU/NPU, GenAI models, minimum Nim native inference and Valgrind
+remain unverified. No models were downloaded and Resonance was not changed;
+historical CI is not counted as verification of this candidate.
 
-源码已通过 PR #6 合并，main 合并提交为 `2700501`；没有正式发布。
-以下保留该轮 Runtime `2026.4.1` / GenAI `2026.4.1.0` 的范围与证据。
+## 0.2.3 historical stability candidate
 
-### 摘要与范围
+PR #6 merged the source as `2700501` on main; it was not formally released.
+The following preserves that round's Runtime `2026.4.1` / GenAI `2026.4.1.0`
+scope and evidence.
 
-本版保持公共调用兼容，增加 GenAI Pipeline 重入拒绝、同步回调期间的延迟关闭
-和两阶段字符串读取校验。通用 Handle 所有权不变，继续使用共享别名和幂等关闭。
-Runtime `2026.4.1`、GenAI `2026.4.1.0`、最低 Nim `2.0.0` 和主版本
-`2.2.12` 不变。不修改 Resonance，不新增设备策略或模型下载。
+### Summary and scope
 
-### 验证
+The patch preserves public call compatibility while adding GenAI Pipeline
+reentry rejection, deferred close during synchronous callbacks and two-stage
+string validation. Generic Handle ownership remains shared-alias and
+idempotent-close based. Runtime `2026.4.1`, GenAI `2026.4.1.0`, minimum Nim
+`2.0.0` and primary Nim `2.2.12` are unchanged. It adds no device policy or
+model download and does not modify Resonance.
 
-新增真实头文件 ABI 探针、独立 stub 生命周期合同和逐声明对照工具；扩展真实
-无模型 smoke 与真模型回归。已执行、仅编译及未执行项分别记录在
-[0.2.3 实施记录](docs/next-version-assessment.md#023-本地候选实施记录)。
-历史 `0.2.2` 的 Linux 真模型结果不代表本版真模型测试通过。
+### Verification
 
-### 限制与发布条件
+The patch adds real-header ABI probes, independent stub lifetime contracts
+and declaration comparison, and extends native no-model and real-model tests.
+Executed, compile-only and unexecuted checks are distinguished in the
+[0.2.3 implementation record (Chinese)](docs/next-version-assessment.md#023-本地候选实施记录).
+Historical `0.2.2` Linux model results do not prove this patch's model tests.
 
-- 仅支持调用线程内的同步 GenAI 回调；同一 Pipeline 不支持跨线程使用。
-- 生成期间 config/history/images 必须保持打开且不变。
-- 原生调用不返回时无法完成延迟关闭；`close()` 不自动请求 STOP/CANCEL。
-- 字符串返回值检查不能防止原生库越界写。
-- 本地验收未运行最低 Nim、Linux/Valgrind、真实模型及 GPU/NPU 测试。
-  远程 CI 的结果以候选提交关联的检查为准，不与本地验收记录混用。
-- 未定位 `clang-format`，当前 CI 未配置版本 pin，C 格式工具检查未执行。
-- 本地验收使用源码归档目录；正式归档、tag 和发布尚未执行。
-  源码提交或合并不等于正式发布，`releaseCheck` 和工具自检也不等于发布就绪。
+### Limitations and release conditions
 
-## 0.2.2 历史发布说明
+- GenAI callbacks are supported only synchronously on the calling thread;
+  a Pipeline cannot be shared across threads.
+- Config/history/images must remain open and unchanged during generation.
+- Deferred close cannot complete if the native call never returns;
+  `close()` does not automatically request STOP/CANCEL.
+- String result validation cannot prevent native out-of-bounds writes.
+- Local acceptance did not run minimum Nim, Linux/Valgrind, models or GPU/NPU.
+  Remote CI evidence belongs to its exact candidate commit, not local runs.
+- `clang-format` was not found; CI has no version pin and C formatting tool
+  checks were not executed.
+- Local acceptance used a source archive. Formal archives, tags and release
+  publication were not performed. Commits, merges, `releaseCheck` and tool
+  self-tests do not by themselves establish release readiness.
+
+## 0.2.2 historical release notes
 
 This release adds optional GenAI support and fixes correctness issues in the
 community-maintained Nim bindings for the OpenVINO Runtime and GenAI C APIs.

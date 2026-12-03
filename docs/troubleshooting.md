@@ -34,10 +34,12 @@ On Linux the equivalent is `LD_LIBRARY_PATH` covering `runtime/lib/intel64` and
 the oneTBB directory, or an `ldconfig` entry. `ldd libopenvino_c.so` names what
 is missing.
 
-已校验的 Linux `2026.5.0` wheel 只提供 `libopenvino_c.so.2650`，没有
-无版本的 `libopenvino_c.so`。默认加载器依次尝试这两个名称，不跨系列回退到
-`2026.4`。本轮只检查 Linux 制品，未执行 Linux 推理。使用安装 OpenVINO
-的 Python 环境，将 wheel 的库目录加入加载路径：
+The verified Linux `2026.5.0` wheel supplies `libopenvino_c.so.2650` without
+an unversioned `libopenvino_c.so`. The loader tries the unversioned name first,
+then `.2650`, without falling back to `2026.4`. Local artifact inspection and
+later Linux CPU CI are recorded separately in [compatibility](compatibility.md).
+Using the Python environment with OpenVINO installed, add its wheel library
+directory to the loader path:
 
 ```shell
 OV_LIB_DIR=$(python -c 'import openvino, os; print(os.path.join(os.path.dirname(openvino.__file__), "libs"))')

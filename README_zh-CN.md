@@ -4,6 +4,13 @@
 
 OpenVINO Runtime 与 GenAI C API 的 Nim 绑定。项目主文档以英文维护，本页提供中文
 入口和关键说明；API 名称、代码示例和兼容性结论以英文文档为准。
+中文历史评估单独列在[文档导航](docs/README.md#chinese-historical-records)，
+`DEVLOG.md` 按中英文两区维护，不向英文指南混入中文段落。
+
+绑定目标是尽量 1:1 对齐固定版本的官方 C API：raw 层保留名称、参数、数值、
+ABI 和所有权合同，managed 便捷封装单独统计。先核对并补齐官方声明覆盖，
+再评估额外抽象；受限 C 桥和未绑定接口不算完整覆盖。详见英文
+[路线原则](docs/roadmap.md#official-c-api-alignment)。
 
 **本项目由社区维护，不是 Intel 或 OpenVINO 官方项目，也没有得到 Intel
 Corporation 的认可或附属关系。** OpenVINO 是 Intel Corporation 的商标。
@@ -15,8 +22,9 @@ Corporation 的认可或附属关系。** OpenVINO 是 Intel Corporation 的商�
 公共调用签名不变。升级前先在不改源码的隔离环境验证新版 SDK：Windows CPU
 推理、ABI、生命周期、示例、安装消费及 GenAI 无模型功能通过；四项旧版号
 守卫失败单独记录，不记为全绿。升级后 SDK 的 32 个验收命令和独立 Windows
-wheel 的 22 个验收命令全部通过，版本守卫无例外。
-详见[本轮兼容性记录](docs/compatibility.md)。
+wheel 的 22 个验收命令全部通过，版本守卫无例外。随后 PR #7 及合并后的
+main CI 通过，补充 Linux Runtime 与最低 Nim 编译、单测证据；不代表最低
+Nim 的原生推理或 GenAI 真模型通过。详见[本轮兼容性记录](docs/compatibility.md)。
 
 GenAI 仍覆盖原有八头文件、153 个符号；新版 TTS C API 尚未绑定。
 无模型检查不等于真实生成；历史 `0.2.2` 的 Linux LLM/Whisper 结果不能替代
@@ -117,13 +125,15 @@ Nimble 官方包索引条目已提交（[nim-lang/packages #3578](https://github
 
 - [英文 README](README.md)
 - [英文入门指南](docs/getting-started.md)
-- [英文 API overview](docs/api-overview.md)
-- [英文 C API coverage](docs/c-api-coverage.md)
-- [英文 GenAI guide](docs/genai.md)
-- [英文 compatibility matrix](docs/compatibility.md)
-- [英文 troubleshooting](docs/troubleshooting.md)
-- [贡献指南](CONTRIBUTING.md)
-- [安全策略](SECURITY.md)
+- [英文 API 概览](docs/api-overview.md)
+- [英文 C API 覆盖说明](docs/c-api-coverage.md)
+- [英文 GenAI 指南](docs/genai.md)
+- [英文兼容性矩阵](docs/compatibility.md)
+- [英文故障排查](docs/troubleshooting.md)
+- [英文统一路线图](docs/roadmap.md)
+- [中文历史评估与实施记录](docs/next-version-assessment.md)
+- [英文贡献指南](CONTRIBUTING.md)
+- [英文安全策略](SECURITY.md)
 
 ## 许可证
 

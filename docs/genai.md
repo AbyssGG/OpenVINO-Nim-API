@@ -6,14 +6,15 @@ does not require the GenAI library to be installed. The first GenAI operation
 loads `openvino_genai_c` and reports a `GenAiLibraryError` if it is missing or
 incompatible.
 
-当前基线为 OpenVINO GenAI
-[`2026.5.0.0`](https://github.com/openvinotoolkit/openvino.genai/tree/2026.5.0.0)，
-固定提交 `2de7224b8031aaecf173ed98ecb890dbaac5b2b4`。原有八个功能头文件
-与 `2026.4.1.0` 逐字节一致，继续覆盖其 153 个函数：150 个固定声明动态
-绑定，三个可变参数构造器由 C 桥调用，最多传递 16 对字符串属性。
-新版新增的 `speech_generation_config.h` / `text2speech_pipeline.h`
-尚未绑定，因此这不是新版全部 C API。raw 层需显式导入
-`openvino/raw/genai`，不会从 `openvino` 重新导出。
+The baseline is OpenVINO GenAI
+[`2026.5.0.0`](https://github.com/openvinotoolkit/openvino.genai/tree/2026.5.0.0),
+commit `2de7224b8031aaecf173ed98ecb890dbaac5b2b4`. The eight original
+functional headers are byte-identical to `2026.4.1.0`, retaining 153 functions:
+150 fixed declarations use dynamic bindings, and three variadic constructors
+use a C bridge limited to 16 string property pairs. The new
+`speech_generation_config.h` and `text2speech_pipeline.h` remain unbound;
+this is not the complete new C API. Import `openvino/raw/genai` explicitly
+for raw access; `openvino` does not re-export it.
 
 ## Runtime requirements
 
@@ -28,14 +29,17 @@ The upstream [2026.5.0.0 build guide](https://github.com/openvinotoolkit/openvin
 documents source builds; the C library is installed as the `core_c_genai`
 component.
 
-本轮 Windows 使用[官方完整 SDK](https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/2026.5/windows/openvino_genai_windows_2026.5.0.0_x86_64.zip)，
-其中包含 Runtime、GenAI C/C++、Tokenizers 和 oneTBB；来源摘要及执行范围
-见[兼容性记录](compatibility.md)。不要把历史 Python wheel 的布局当作新版
-所有发行包的结论；安装时仍需检查实际 C 库及依赖是否齐全。
+The Windows run used the
+[official complete SDK](https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/2026.5/windows/openvino_genai_windows_2026.5.0.0_x86_64.zip),
+including Runtime, GenAI C/C++, Tokenizers and oneTBB. Source digests and
+executed scope are in [compatibility](compatibility.md). Historical Python
+wheel layouts do not describe every new distribution; verify that the actual
+C library and dependencies are present.
 
-加载器优先使用编译期 `-d:openvinoGenAiLib=/full/path/to/library`，其次是
-`OPENVINO_GENAI_C_LIBRARY`，最后才是平台默认候选。显式路径加载失败时不会
-自动回退到其他库；缺库与缺符号均抛出 `GenAiLibraryError`。
+Loader precedence is compile-time `-d:openvinoGenAiLib=/full/path/to/library`,
+then `OPENVINO_GENAI_C_LIBRARY`, then platform defaults. A failed explicit
+path does not fall back to another library. Missing libraries and symbols
+raise `GenAiLibraryError`.
 The Tokenizers plugin is selected by the OpenVINO GenAI runtime through
 `OPENVINO_TOKENIZERS_PATH_GENAI`; this package does not download or select a
 plugin for you.
@@ -43,12 +47,13 @@ plugin for you.
 | Platform | Default GenAI C library name |
 |---|---|
 | Windows | `openvino_genai_c.dll` |
-| Linux | `libopenvino_genai_c.so`, then `libopenvino_genai_c.so.2650`；本轮未实测 Linux 加载 |
+| Linux | `libopenvino_genai_c.so`, then `libopenvino_genai_c.so.2650`; loading not rerun for this baseline |
 | macOS | `libopenvino_genai_c.dylib` |
 
-历史 `0.2.2` 的真实 LLM/Whisper CPU 推理记录来自 Linux x86_64。
-Windows 新版 SDK 已验证真实库加载和无模型 smoke；这不证明模型推理成功。
-`0.2.4` 本轮结果与未验证范围见[兼容性记录](compatibility.md)。macOS 未验证。
+Historical `0.2.2` LLM/Whisper CPU inference ran on Linux x86_64. The new
+Windows SDK passed native loading and no-model smoke, not model inference.
+See [compatibility](compatibility.md) for `0.2.4` results and omissions.
+macOS remains unverified.
 
 ## Text generation and chat
 
@@ -81,21 +86,26 @@ the callback contains it at the C boundary, stops generation, and raises a
 `GenAiCallbackError` after the native call returns; `callbackMessage` carries
 the original message.
 
-### Pipeline 调用与关闭
+### Pipeline calls and close
 
-三种 Pipeline 的别名共享调用状态。回调中可以查询 `isClosed()` 或调用
-`close()`；后者立即逻辑关闭所有别名，并在 C 返回后完成一次原生释放。
-`close()` 不等价于 `streamStop` 或 `streamCancel`，也不等待 C 返回。
+Aliases of all three Pipeline types share call state. A callback may query
+`isClosed()` or call `close()`. The latter logically closes every alias at
+once and performs one native release after C returns. `close()` is neither
+`streamStop` nor `streamCancel`, and does not wait for C to return.
 
-同一对象或别名不能在活跃调用中再次生成、转录、开始/结束 chat 或读写配置。
-违规调用在进入 C 前抛 `OpenVinoArgumentError`。handler 可捕获并自行选择
-继续或停止；未捕获时按回调异常路径转换。失败且未关闭的对象可再次调用。
+During an active call, the same object or alias cannot reenter generation,
+transcription, chat start/finish or configuration access. Such calls raise
+`OpenVinoArgumentError` before C. Handlers may catch it and choose whether to
+continue; otherwise it follows callback exception conversion. A failed but
+unclosed object can be called again.
 
-仅支持调用线程内的同步回调，不支持同一 Pipeline 跨线程使用。生成期间
-config、history、images 必须保持打开且不变；不保证在回调内关闭输入安全。
-原生调用不返回时，延迟关闭无法完成。详见[所有权合同](ownership.md)。
+Only synchronous callbacks on the calling thread are supported. Do not share
+a Pipeline across threads. Config, history and images must remain open and
+unchanged throughout generation; closing inputs inside a callback is not
+promised safe. Deferred close cannot finish if the native call never returns.
+See the [ownership contract](ownership.md).
 
-### 容器与结果
+### Containers and results
 
 `ChatHistory` stores messages as `JsonContainer` values. Each message should be
 a JSON object with the keys expected by the model's chat template, commonly
@@ -154,11 +164,13 @@ applications supply those steps.
 
 ## C API boundary
 
-覆盖边界是原有八个 C 头文件：文本/chat、VLM、Whisper、配置、JSON/history
-和 metrics。`2026.5.0.0` 新增 TTS C API，但本版尚未实现其配置、Pipeline、
-结果 tensor 的所有权或构造器适配，也没有 TTS 模型测试。
-图像/视频生成、embedding/reranking 等其他功能同样不在当前范围。
-对于已有声明但缺少 managed 便捷封装的函数，可显式使用 raw 层：
+Current coverage is the original eight C headers: text/chat, VLM, Whisper,
+settings, JSON/history and metrics. `2026.5.0.0` adds TTS C APIs, but this
+package has not implemented their settings, Pipeline, output tensor ownership
+or constructor adaptation, and has no TTS model tests. Image/video generation,
+embeddings and reranking are also outside the current scope. Functions that
+are bound but lack managed convenience wrappers remain explicitly accessible
+through the raw layer:
 
 ```nim
 import openvino/raw/genai
@@ -168,42 +180,51 @@ C status codes from `GenAiError` retain their numeric value. The upstream C
 wrapper catches C++ exceptions and often maps them to `UNKNOW_EXCEPTION`
 (`-17`); in those cases the original C++ diagnostic is not available to Nim.
 
-字符串 getter 共用两阶段缓冲区校验：零测量值返回空字符串；正容量必须可
-表示为 Nim `int`。成功填充须满足 `1 <= returned <= capacity`，且最后一个
-返回字节为 NUL，随后只移除终止符。违约抛 `OpenVinoArgumentError` 并报告
-操作、容量及大小；原生错误仍为 `GenAiError`。不自动重试，不能据此防止
-原生库越界写。
+String getters share two-stage buffer validation. A zero measured size
+returns an empty string; positive capacity must fit Nim `int`. Successful
+fills require `1 <= returned <= capacity` and a trailing NUL; only the
+terminator is removed. Violations raise `OpenVinoArgumentError` with the
+operation, capacity and size. Native errors remain `GenAiError`. There is no
+automatic retry, and validation cannot prevent native out-of-bounds writes.
 
 ## Tests
 
-测试入口按依赖分层，均不下载模型，也不把缺少依赖当作通过：
+Tasks are separated by prerequisites. None downloads models or treats missing
+dependencies as a pass.
 
-| 入口 | 依赖 | 范围 |
+| Entry point | Prerequisites | Scope |
 |---|---|---|
-| `nimble test` | Nim 和 C 编译器 | 导入、参数校验、C 桥 0–16/17 对属性边界 |
-| `nimble testGenAiLoader` | Nim 和 C 编译器 | 子进程隔离的缺库、缺符号、重试、路径优先级 |
-| `nimble testGenAiContract` | Nim 和 C 编译器 | 独立 stub 的重入、延迟关闭、异常恢复、释放计数；ORC/ARC × Debug/Release |
-| `nimble testGenAiAbi` | 固定真实头文件 | 四类枚举、callback 布局及 C → Nim 调用，不加载库 |
-| `nimble testGenAiSmoke` | 匹配的真实 GenAI C 库及其动态依赖 | 153 个符号、Whisper 配置、JSON/history 独立存活、关闭和失败路径 |
-| `nimble testGenAi` | smoke 依赖及 LLM/Whisper 模型、音频、Tokenizers | 先 smoke，再真实 CPU 推理 |
+| `nimble test` | Nim and C compiler | Imports, arguments and C bridge 0–16/17 property-pair boundaries |
+| `nimble testGenAiLoader` | Nim and C compiler | Subprocess isolation of missing libraries/symbols, retries and path precedence |
+| `nimble testGenAiContract` | Nim and C compiler | Independent stub: reentry, deferred close, error recovery and release counts; ORC/ARC × Debug/Release |
+| `nimble testGenAiAbi` | Pinned real headers | Four enum families, callback layout and C-to-Nim calls; no library loading |
+| `nimble testGenAiSmoke` | Matching native GenAI C library and dependencies | 153 symbols, Whisper settings, independent JSON/history lifetimes, close and failure paths |
+| `nimble testGenAi` | Smoke prerequisites plus LLM/Whisper models, audio and Tokenizers | Smoke followed by real CPU inference |
 
-离线加载器任务自行编译只导出探针符号的不完整动态库，覆盖 ORC/ARC 和
-Debug/Release，包括含空格路径；不使用或修改系统 GenAI 安装。C 桥单元测试
-验证实参数量、顺序、输出指针及状态传递，不替代固定上游头文件的 ABI 探针。
-CI 的 Windows/Linux、最低/主版本 Nim 的 ORC 项配置了离线加载器和合同任务，
-任务内覆盖完整矩阵；配置不等于本轮远程 CI 已执行。
+The offline loader task builds an incomplete shared library exporting only
+probe symbols. It covers ORC/ARC and Debug/Release, including paths with
+spaces, without using or changing a system GenAI installation. C bridge tests
+check argument count/order, output pointers and status forwarding; they do
+not replace ABI probes against pinned upstream headers. Windows/Linux ORC CI
+jobs for minimum and primary Nim run loader and contract tasks, each with its
+internal matrix. Actual run evidence is recorded in
+[compatibility](compatibility.md#remote-ci-and-merge-results), separately from
+workflow configuration.
 
-`testGenAiAbi` 优先使用 `OPENVINO_GENAI_INCLUDE_DIR`，未设置时回退
-`OPENVINO_INCLUDE_DIR`，错误路径明确失败。八个功能头文件的声明对照使用
-`python tools/check_genai_headers.py /path/to/runtime/include`。
-声明对照、布局/调用探针和动态符号解析是三类不同证据。
-真实 GenAI CI 安装作业和模型下载不属于本补丁。
+`testGenAiAbi` prefers `OPENVINO_GENAI_INCLUDE_DIR`, falling back to
+`OPENVINO_INCLUDE_DIR` only when unset; invalid paths fail explicitly.
+Compare the eight functional headers with
+`python tools/check_genai_headers.py /path/to/runtime/include`.
+Declaration comparison, layout/call probes and symbol resolution are
+separate evidence. Native GenAI CI installation and model downloads are not
+part of the stability patch.
 
-`testGenAiSmoke` 不要求模型、音频或 `OPENVINO_TOKENIZERS_PATH_GENAI`
-环境变量，但真实库自身的全部动态依赖仍须可发现。该任务和 `testGenAi`
-均在 ORC/ARC 下运行；缺库或缺符号时失败，不会静默跳过。
+`testGenAiSmoke` requires no models, audio or `OPENVINO_TOKENIZERS_PATH_GENAI`,
+but all of the native library's dynamic dependencies must be discoverable.
+This task and `testGenAi` run under ORC/ARC. Missing libraries or symbols fail
+rather than silently skip.
 
-真实 LLM 和 Whisper CPU 测试仍通过以下环境变量配置：
+Configure real LLM and Whisper CPU tests with these environment variables:
 
 ```shell
 export OPENVINO_GENAI_TEST_MODEL=/path/to/openvino-llm-model
@@ -215,10 +236,10 @@ export OPENVINO_GENAI_C_LIBRARY=/path/to/libopenvino_genai_c.so
 nimble testGenAi
 ```
 
-`testGenAi` 保留全部原有检查，包括 LLM text/history/streaming/property
-forwarding、回调异常转换和 Whisper transcription/chunks。音频必须为
-little-endian、mono、16 kHz raw float32，内容包含
-“How are you doing today?”。拆分 smoke 不缩减真模型入口的覆盖范围。
+`testGenAi` retains all original checks, including LLM text/history/streaming,
+property forwarding, callback exception conversion and Whisper transcription
+and chunks. Audio must be little-endian, mono, 16 kHz raw float32 containing
+“How are you doing today?”. Splitting smoke does not reduce model coverage.
 
 The 0.2.2 real-model integration suite was run on Linux x86_64 with
 OpenVINO/GenAI/Tokenizers `2026.4.1` on CPU. It covers LLM and Whisper. The VLM

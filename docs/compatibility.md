@@ -5,70 +5,79 @@ verified table only if a test was executed on it and passed.
 
 ## 0.2.4 / OpenVINO 2026.5
 
-### 摘要与环境
+### Summary and environment
 
-当前候选固定 Runtime `2026.5.0`（build `23836`）和 GenAI `2026.5.0.0`。
-本轮主机为 Windows 10 专业版 x64（`10.0.19045`）、Nim `2.2.12`、GCC
-`11.1.0`，CPU 为 Intel Core i5-10210U。不是下文历史 Windows 11 主机。
+The candidate pins Runtime `2026.5.0` (build `23836`) and GenAI `2026.5.0.0`.
+Local SDK/wheel acceptance used Windows 10 Pro x64 (`10.0.19045`), Nim
+`2.2.12`, GCC `11.1.0` and an Intel Core i5-10210U. This is not the historical
+Windows 11 host below.
 
-Runtime 固定提交为 `f36b4c17f38cabca6d928606a1a0c996698fa5eb`；GenAI 为
-`2de7224b8031aaecf173ed98ecb890dbaac5b2b4`。SDK 的 29 个 C 头文件与固定
-提交逐项匹配：Runtime 18 个、GenAI 原有八个功能头文件及 `visibility.h`
-与旧版逐字节一致；新增两个 TTS 头文件尚未绑定。
+The pinned Runtime commit is `f36b4c17f38cabca6d928606a1a0c996698fa5eb`; GenAI
+is `2de7224b8031aaecf173ed98ecb890dbaac5b2b4`. All 29 SDK C headers match
+those commits. The 18 Runtime headers, eight original GenAI functional
+headers and `visibility.h` are byte-identical to the previous baseline.
+The two new TTS headers remain unbound.
 
-### 更新前隔离验证
+### Isolated validation before the update
 
-先保留 `0.2.3` 源码及 `2026.4.1` pin，只为测试子进程设置新版 SDK 路径。
-真实 build 为 `2026.5.0-23836-f36b4c17f38-releases/2026/5`；测试前后
-源码 SHA256 快照一致。记录中的 `all_tests_passed=false` 保留原始失败。
+The `0.2.3` source and `2026.4.1` pin were retained; only test subprocesses
+received the new SDK paths. The actual build was
+`2026.5.0-23836-f36b4c17f38-releases/2026/5`. Source SHA256 snapshots matched
+before and after testing; `all_tests_passed=false` preserves the failures.
 
-| 检查 | 实际结果 |
+| Check | Actual result |
 |---|---|
-| Runtime ABI / smoke | 30 / 29 项通过，ABI 使用独立缓存强制 C 重编译 |
-| GenAI 声明 / ABI | 原有 150 + 3 个声明一致；三项布局/调用探针通过 |
-| GenAI 无模型 smoke | 九项 × ORC/ARC 通过，153 个既有符号解析成功 |
-| 单测及 Runtime 生命周期 | 320 次检查通过，ORC/ARC |
-| CPU 集成矩阵 | ORC/ARC × Debug/Release，共 428 次检查通过；另有四项旧版号守卫失败 |
-| 示例与安装消费 | 八个示例编译运行通过；独立安装后的消费者完成真实 CPU 推理 |
+| Runtime ABI / smoke | 30 / 29 passed; isolated cache forced C recompilation for ABI |
+| GenAI declarations / ABI | Original 150 + 3 declarations matched; three layout/call probes passed |
+| GenAI no-model smoke | Nine checks under each of ORC/ARC passed; 153 existing symbols resolved |
+| Unit tests and Runtime lifetimes | 320 successful checks, ORC/ARC |
+| CPU integration matrix | ORC/ARC × Debug/Release: 428 successful checks and four old-version guard failures |
+| Examples and installed consumer | Eight examples compiled and ran; independently installed consumer completed real CPU inference |
 
-四项失败均为 `the pinned baseline is what is installed here`，断言预期
-仍是 `2026.4.1`。同步/异步推理、动态形状、预处理及数值校验均通过；没有
-删除版本检查或修改源码来获取通过结果。总计 828 次检查通过、四项守卫失败。
+All four failures were `the pinned baseline is what is installed here`, still
+expecting `2026.4.1`. Synchronous/asynchronous inference, dynamic shapes,
+preprocessing and numerical checks passed. No version assertion was removed
+and no source was edited to obtain success: 828 checks passed and four guards
+failed.
 
-日志位于 `.nim_runtime/logs/upgrade-265-preupdate-20261203-115935/`；
-`summary.json` 保存每项完整命令、退出码、失败用例及耗时，`environment.json`
-保存库路径和源码摘要。它们是本地证据，不随发布源码或 Nimble 包分发。
+Logs are in `.nim_runtime/logs/upgrade-265-preupdate-20261203-115935/`.
+`summary.json` records commands, exit codes, failed cases and durations;
+`environment.json` records library paths and source digests. These are local
+receipts, not distributed release or Nimble package files.
 
-### 更新后验收
+### Acceptance after the update
 
-`0.2.4` 源码分别在完整 SDK 和独立 Windows Runtime wheel 环境验收。
-SDK 共 32 个命令、992 次用例检查通过；wheel 共 22 个命令、811 次用例
-检查通过。次数包含不同配置下的重复用例，不代表互不重复的测试数量。
-所有命令退出 `0`，四组 CPU 版本守卫均正常通过，没有预期失败例外。
+The `0.2.4` source was tested separately with the complete SDK and an isolated
+Windows Runtime wheel. The SDK passed 32 commands and 992 case executions;
+the wheel passed 22 commands and 811 executions. Counts include repeated
+cases across configurations, not distinct tests. Every command exited `0`;
+all four CPU version guards passed, with no expected-failure exception.
 
-| 检查 | 完整 SDK | Windows wheel |
+| Check | Complete SDK | Windows wheel |
 |---|---|---|
-| Runtime ABI / smoke | 30 / 29 项通过 | 30 / 29 项通过 |
-| GenAI 声明 / ABI / 无模型 smoke | 150 + 3 声明一致；3 / 18 项通过 | 未执行，不混入 SDK 的 GenAI 库 |
-| 单测及 Runtime 生命周期 | 320 次通过，ORC/ARC | 320 次通过，ORC/ARC |
-| CPU 集成 | 432 次通过，ORC/ARC × Debug/Release | 相同矩阵 432 次通过 |
-| GenAI 离线加载器 / 合同及缓冲、Handle 回归 | 16 / 144 次通过 | 本轮 wheel 阶段未重复执行 |
-| 示例与安装消费 | 八个示例通过；独立消费者真实推理通过 | 八个示例通过；独立消费者真实推理通过 |
-| 配置门禁 | `check`、`formatCheck`、`lint`、`releaseCheck`、CI pin 检查通过 | 使用同一份源码与 pins |
+| Runtime ABI / smoke | 30 / 29 passed | 30 / 29 passed |
+| GenAI declarations / ABI / no-model smoke | 150 + 3 declarations matched; 3 / 18 checks passed | Not run; no SDK GenAI library mixed into the wheel environment |
+| Unit tests and Runtime lifetimes | 320 passed, ORC/ARC | 320 passed, ORC/ARC |
+| CPU integration | 432 passed, ORC/ARC × Debug/Release | Same matrix, 432 passed |
+| Offline GenAI loader / contract, buffer and Handle regressions | 16 / 144 passed | Not repeated in the wheel phase |
+| Examples and installed consumer | Eight examples and independent consumer inference passed | Eight examples and independent consumer inference passed |
+| Configuration gates | `check`, `formatCheck`, `lint`, `releaseCheck` and CI pin checks passed | Same source and pins |
 
-两轮 `source_unchanged`、`compatibility_ok`、`all_tests_passed` 均为 `true`，
-失败命令集合均为空。安装消费报告包版本 `0.2.4`、Runtime `2026.5.0`、
-`matches=true`，输出为 `@[0.0, 2.0, 0.0, 4.0]`；安装目录仅含 45 个源码
-或清单元数据文件，没有运行库、模型或本地工具链。
+Both runs report `source_unchanged`, `compatibility_ok` and
+`all_tests_passed` as `true`, with no failed commands. The installed consumer
+reported package `0.2.4`, Runtime `2026.5.0`, `matches=true` and output
+`@[0.0, 2.0, 0.0, 4.0]`. Its installation contained only 45 source/manifest
+files, without runtimes, models or local toolchains.
 
-本地日志目录分别为：
+Local log directories:
 
-- SDK：`.nim_runtime/logs/upgrade-265-postupdate-20261203-124446/`。
-- wheel：`.nim_runtime/logs/upgrade-265-postupdate-wheel-20261203-130401/`。
+- SDK: `.nim_runtime/logs/upgrade-265-postupdate-20261203-124446/`.
+- Wheel: `.nim_runtime/logs/upgrade-265-postupdate-wheel-20261203-130401/`.
 
-各目录的 `summary.json` 保存完整命令、退出码及计数；`environment.json`
-保存实际库路径和源码摘要。两轮均强制重编译 Runtime ABI 探针；SDK 另行
-强制重编译 GenAI ABI 探针。隔离辅助脚本可在本机重现，不属于发布包：
+Each `summary.json` records commands, exit codes and counts; each
+`environment.json` records actual library paths and source digests. Both runs
+forced Runtime ABI recompilation; the SDK run also rebuilt the GenAI ABI
+probe. These local reproduction helpers are not part of the release package:
 
 ```powershell
 . .\.nim_runtime\activate.ps1
@@ -76,46 +85,81 @@ python .nim_runtime/test_2026_5_before_update.py --post-update
 python .nim_runtime/test_2026_5_before_update.py --post-update --runtime-wheel
 ```
 
-本机激活入口已改为通过验收的新版 SDK；重复点加载后的版本发现及 GenAI
-无模型 smoke 通过。只影响当前 shell 和子进程，旧安装保留，未修改全局 PATH。
+The local activation entry now selects the accepted SDK. Version discovery
+and GenAI no-model smoke passed after repeated dot-sourcing. Changes affect
+only the current shell and children; old installations and global PATH remain
+unchanged.
 
-### 制品来源与限制
+### Remote CI and merge results
 
-Windows 完整 SDK 来自[官方稳定目录](https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/2026.5/windows/openvino_genai_windows_2026.5.0.0_x86_64.zip)，
-已核对同目录 `.sha256`：
+[PR #7](https://github.com/AbyssGG/OpenVINO-Nim-API/pull/7), candidate commit
+`0a5583be1813e2da7cf2b430f32ad47bcafcca5f`, passed all 18 required CI checks
+and merged normally as `5c45e90c990d11a4002c90ff7f5ade07d7d71c68`. The merged
+main CI also completed successfully. No tag or Release was created.
+
+- [Candidate CI](https://github.com/AbyssGG/OpenVINO-Nim-API/actions/runs/47046138417).
+- [Merged main CI](https://github.com/AbyssGG/OpenVINO-Nim-API/actions/runs/47046669981).
+
+| Executed scope | Actual result and boundary |
+|---|---|
+| Linux `ubuntu-24.04` / Windows `windows-2022` Runtime | Pinned `2026.5.0` wheel; ABI, smoke, ORC/ARC lifetimes, Debug/Release CPU integration, examples and independent installed consumer passed; native tasks use Nim `2.2.12` |
+| Nim `2.0.0` / `2.2.12` | Public entry-point Debug/Release compilation and unit tests passed on both platforms; primary Nim also has ARC jobs |
+| Offline GenAI regressions | Loader and call contracts passed, internally covering ORC/ARC × Debug/Release; not native SDK loading or model execution |
+| Static and documentation tasks | Formatting, style, layering, Markdown, fixtures, metadata and API documentation builds passed |
+| Valgrind | Conditionally skipped, not counted as passed |
+
+This adds Linux Runtime and minimum Nim evidence absent from local runs. It
+does not prove minimum Nim native inference, new-baseline GPU/NPU, GenAI
+models or native GenAI CI. Current work is listed only in the
+[roadmap](roadmap.md#next-priorities).
+
+### Artifact sources and limitations
+
+The complete Windows SDK came from the
+[official stable directory](https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/2026.5/windows/openvino_genai_windows_2026.5.0.0_x86_64.zip).
+Its adjacent `.sha256` matched:
 
 ```text
 08315b3a2d94b2aa32a9d8bbf9e06cc2f745c87b01e2155878f790f2c2881514
 ```
 
-Windows/Linux Runtime wheels 均已通过官方完整 SHA256 校验，各自的 18 个
-Runtime 头文件与固定提交匹配。Linux wheel 确认提供 `libopenvino_c.so.2650`。
-不可变 URL 与官方摘要保存在 `ci/install-openvino.py`；本地来源收据为
-`.nim_runtime/upgrade-2026.5/wheel-validation.json`。Windows 下载经历超时
-后恢复，未绕过校验。wheel 制品检查与实际执行是不同的证据。
-本轮没有 Linux 执行、远程 CI、最低 Nim、Valgrind、GPU/NPU 推理或
-GenAI LLM/VLM/Whisper 真模型结果；设备发现不代表硬件推理通过。
+Windows/Linux Runtime wheels passed full official SHA256 verification, and
+all 18 headers in each matched the pinned commit. The Linux wheel supplies
+`libopenvino_c.so.2650`. Immutable URLs and digests are in
+`ci/install-openvino.py`; the local receipt is
+`.nim_runtime/upgrade-2026.5/wheel-validation.json`. The Windows download
+resumed after a timeout without bypassing verification. Artifact inspection
+and actual execution are separate evidence.
 
-版本守卫仍只认可固定 major/minor：现在是 `2026.5`。历史 `2026.4` 的
-头文件兼容证据不代表它仍被 `isSupported()` 接受；Linux 默认候选也不跨
-系列回退。`requireSupportedRuntime()` 仍由调用者显式选择，不自动执行。
+The local phase did not run Linux or minimum Nim. Later remote evidence is
+recorded above, not retroactively counted as local execution. New-baseline
+GPU/NPU, GenAI LLM/VLM/Whisper models, minimum Nim native inference and
+Valgrind remain unverified. Device discovery does not prove inference.
 
-## 0.2.3 历史候选验证
+The version guard accepts only the pinned major/minor, now `2026.5`.
+Historical `2026.4` header compatibility does not mean `isSupported()` still
+accepts it; Linux defaults do not fall back across series.
+`requireSupportedRuntime()` remains an explicit caller choice, not automatic.
 
-本轮 Windows x64 使用 Nim `2.2.12`、GCC `11.1.0`、Runtime
-`2026.4.1` 和 GenAI `2026.4.1.0`。版本仍是未发布候选。
+## 0.2.3 historical candidate verification
 
-- 离线合同：11 个子进程场景，覆盖 ORC/ARC × Debug/Release。
-- 真实头文件：150 个固定声明和三个构造器对照，以及三项布局/回调探针。
-- 真实无模型：九项 GenAI smoke，在 ORC/ARC 下执行，包含 153 个符号解析。
-- 本轮完整命令、退出码及未验证项见
-  [0.2.3 实施记录](next-version-assessment.md#023-本地候选实施记录)。
+The Windows x64 run used Nim `2.2.12`, GCC `11.1.0`, Runtime `2026.4.1` and
+GenAI `2026.4.1.0`. The version remained an unpublished candidate.
 
-离线 stub 不证明原生模型生命周期；无模型 smoke 不证明推理成功。
-该次本地阶段未执行最低 Nim、Linux、Valgrind、真实 GenAI 模型、GPU/NPU
-或远程 CI。后续 PR #6 的 18 项必需 CI 及 main CI 已通过，Valgrind 跳过；
-见[合并结果](next-version-assessment.md#023-合并结果)。下面的多主机记录
-属于更早版本，不能代替当前 `0.2.4` 回归。
+- Offline contracts: 11 subprocess scenarios, ORC/ARC × Debug/Release.
+- Real headers: 150 fixed declarations, three constructors and three
+  layout/callback probes.
+- Native no-model checks: nine GenAI smoke tests under ORC/ARC, including
+  resolution of 153 symbols.
+- Commands, exit codes and omissions are in the
+  [0.2.3 implementation record (Chinese)](next-version-assessment.md#023-本地候选实施记录).
+
+Offline stubs do not prove native model lifetimes; no-model smoke does not
+prove inference. That local phase did not run minimum Nim, Linux, Valgrind,
+GenAI models, GPU/NPU or remote CI. Later, all 18 required PR #6 checks and
+main CI passed, with Valgrind skipped; see the
+[merge record (Chinese)](next-version-assessment.md#023-合并结果). The multi-host
+records below concern earlier versions, not current `0.2.4` regressions.
 
 ## Historical verification
 
@@ -227,7 +271,7 @@ others are known to be missing.
 | Concurrency | Only one Nim thread driving many asynchronous requests is tested. See the Threads section of `docs/ownership.md` for what is claimed and on whose authority |
 | `--mm:refc` | Never run. The handle model is written for ORC and ARC; refc is not claimed |
 | Nim 2.1.x | The manifest requires `>= 2.0.0`; CI runs `2.0.0` and `2.2.12`, and the Linux host ran `2.2.4` |
-| OpenVINO 2026.5 的未测组合及后续版本 | 2026.5 本轮仅声明上文实测范围；后续版本未验证 |
+| Untested OpenVINO 2026.5 combinations and later versions | Only the measured 2026.5 scope above is claimed; later versions are unverified |
 | OpenVINO 2026.3 and earlier | Refused by design, see below |
 | 32-bit targets | Never run |
 | Multiple threads sharing one `InferRequest` | Not tested and not supported |

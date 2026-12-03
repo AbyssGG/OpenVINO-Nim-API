@@ -6,6 +6,22 @@ headers, the GenAI `2026.5.0.0` C headers, and
 implementation plan. A header being bound does not mean every function has a
 real-model behaviour test; the test section states what has been exercised.
 
+## Alignment objective and reporting
+
+Aim for a 1:1 mapping to the pinned official C API: preserve upstream names,
+values, parameter order, pointer depth, layout, calling conventions, return
+codes and ownership contracts. This objective is not a full-coverage claim.
+Nim cannot express every C qualifier or variadic ABI directly; record every
+such difference and the limits of any adapter.
+
+Report direct raw bindings, adapter-backed calls, unbound declarations and
+intentional exclusions separately. Managed wrappers are optional and have a
+separate coverage status; their absence does not by itself justify omitting
+an official raw declaration. A full declaration inventory and gap-closing
+order are planned under [A2](roadmap.md#additional-assessment-directions).
+The tables below describe the current implementation, not completion of that
+audit or of the deferred APIs.
+
 ## Pinned source of truth
 
 | Item | Value |
@@ -37,9 +53,9 @@ values and layout that cannot be established by a Nim declaration alone.
 | Raw module | `openvino/raw/genai` |
 | Managed module | `openvino/genai` |
 
-当前绑定的八个 GenAI 功能头文件如下；新版另外新增的
-`speech_generation_config.h` 和 `text2speech_pipeline.h` 尚未绑定。
-153 个符号不是 `2026.5.0.0` 的完整 C API。
+The eight bound GenAI functional headers are listed below. The new
+`speech_generation_config.h` and `text2speech_pipeline.h` remain unbound.
+The 153 symbols are not the complete `2026.5.0.0` C API.
 
 The eight bound functional GenAI headers are `chat_history.h`,
 `generation_config.h`, `json_container.h`, `llm_pipeline.h`, `perf_metrics.h`,
@@ -51,10 +67,11 @@ and forwards at most 16 string property pairs. All normal C calls remain
 lazily resolved, and importing `openvino` does not load GenAI.
 
 The Linux GenAI library candidates are `libopenvino_genai_c.so`, then
-`libopenvino_genai_c.so.2650`. 本轮未执行 Linux GenAI 加载；可用显式路径
-指定发行包的实际库名。Windows 和 macOS 也声明了平台候选名。
-历史真模型验证使用 Linux x86_64；本轮 Windows 验证仅覆盖真实库无模型路径。
-声明候选名不代表已验证对应平台。
+`libopenvino_genai_c.so.2650`. Linux GenAI loading was not rerun for this
+baseline; an explicit path can select the distribution's actual library.
+Windows and macOS candidates are also declared. Historical model tests ran
+on Linux x86_64; current Windows checks cover native no-model paths only.
+A candidate library name does not establish platform support.
 Set `OPENVINO_GENAI_C_LIBRARY` or compile with
 `-d:openvinoGenAiLib=<full path>` when the library is not on the loader path.
 The tokenizer plugin path remains the GenAI runtime's responsibility and is
@@ -124,28 +141,31 @@ evidence, including the upstream defects listed below, is recorded in
 
 ## GenAI test coverage
 
-无运行库单测验证惰性导入、符号集合、C 桥实参和字符串合同。本轮 `0.2.3`
-按以下层次验证，不将符号解析或 stub 称为全量 ABI/真实生命周期验证：
+Runtime-free tests cover lazy imports, symbol sets, C bridge arguments and
+string contracts. The `0.2.3` verification used the following layers; symbol
+resolution or stubs are not complete ABI or native lifetime verification.
 
-| 检查 | 证据范围 |
+| Check | Evidence scope |
 |---|---|
-| `tools/check_genai_headers.py` | 固定八头文件逐声明对照：150 个固定签名、三个构造器；擦除 const，保留指针层级 |
-| `nimble testGenAiAbi` | 真实头文件的四种枚举宽度/常量、`streamer_callback` 布局及 C→Nim 调用 |
-| `nimble testGenAiLoader` | 缺库/缺符号、显式路径优先级和失败重试；不完整 stub |
-| `nimble testGenAiContract` | 三种 Pipeline 及四流式重载的重入/关闭/失败清理、result/metrics 释放计数；独立 stub |
-| `nimble testGenAiSmoke` | 真实库 153 个符号解析、JSON/history、配置和关闭；无需模型 |
-| `nimble testGenAi` | 真实 LLM/Whisper 模型、音频、结果与回调；本轮未运行 |
+| `tools/check_genai_headers.py` | Eight pinned headers: 150 fixed signatures and three constructors; erases const, preserves pointer depth |
+| `nimble testGenAiAbi` | Four enum widths/constants, `streamer_callback` layout and C-to-Nim invocation against real headers |
+| `nimble testGenAiLoader` | Missing libraries/symbols, explicit path precedence and retry; incomplete stub |
+| `nimble testGenAiContract` | Three Pipelines, four streaming overloads, reentry/close/failure cleanup and result/metrics release counts; independent stub |
+| `nimble testGenAiSmoke` | Native resolution of 153 symbols, JSON/history, settings and close; no models |
+| `nimble testGenAi` | Real LLM/Whisper models, audio, results and callbacks; not run in the 0.2.3 round |
 
-`0.2.3` 的头文件、合同及无模型证据见
-[历史实施记录](next-version-assessment.md#023-本地候选实施记录)。
-`0.2.4` 的新版头文件、真实库及 CPU 回归单独记录在[兼容性文档](compatibility.md)。
-历史 `0.2.2` 曾在 Linux x86_64 CPU、ORC/ARC 下使用 TinyLlama 和
-OpenVINO Whisper Tiny 通过真模型测试，不代表新代码已重跑。VLM 真模型、
-Windows 真模型、macOS 及 GenAI GPU/NPU 未验证。
+See the [historical implementation record (Chinese)](next-version-assessment.md#023-本地候选实施记录)
+for `0.2.3` header, contract and no-model evidence. New-baseline `0.2.4`
+headers, native libraries and CPU regressions are recorded separately in
+[compatibility](compatibility.md). Historical `0.2.2` model tests passed on
+Linux x86_64 CPU under ORC/ARC using TinyLlama and OpenVINO Whisper Tiny; they
+are not reruns of the new code. Real VLM and Windows models, macOS and GenAI
+GPU/NPU remain unverified.
 
-新版已经提供语音合成 C API，但当前 raw/managed 层均未绑定。图像/视频生成、
-embedding/reranking 等其他 C++ 功能也不属于当前绑定范围；不能将旧版的
-“仅有 C++ 接口”结论套用于新版 TTS。见 [GenAI 指南](genai.md)。
+The new baseline provides speech synthesis C APIs, still unbound in both raw
+and managed layers. Image/video generation, embeddings and reranking remain
+outside the binding scope. The old C++-only statement does not apply to new
+TTS APIs. See the [GenAI guide](genai.md).
 
 ## ABI-sensitive facts
 
@@ -195,10 +215,15 @@ embedding/reranking 等其他 C++ 功能也不属于当前绑定范围；不能�
 | `ov_preprocess_input_tensor_info_set_color_format_with_subname` | Variadic; the array form `_with_subnames` is bound instead |
 | `ov_preprocess_input_tensor_info_set_memory_type` in the managed API | Bound raw; GPU surfaces belong to remote contexts |
 | `ov_remote_context.h` | Device-specific memory ownership |
-| GenAI `speech_generation_config.h`, `text2speech_pipeline.h` | 新版 TTS 的配置、结果 tensor 所有权和构造器桥接尚未实现及验证 |
+| GenAI `speech_generation_config.h`, `text2speech_pipeline.h` | TTS settings, output tensor ownership and constructor adaptation remain unimplemented and unverified |
 | Mutable ports, `ov_model_reshape_by_ports`, `_set_tensor_by_port`, `_get_tensor_by_port` | Need `ov_output_port_t`; name- and index-based forms cover the managed API |
 | String tensors and cache-encryption callbacks | Need dedicated managed representations and lifetime rules |
 | `ov_shutdown` and device-version lists | Process-wide or multi-result teardown is not needed by the supported path |
+
+These are current gaps or restrictions, not permanent exclusions from the
+1:1 objective. Reassess missing official declarations through the
+[coverage roadmap](roadmap.md#official-c-api-gaps-to-assess); any remaining
+exclusion needs a specific ABI, safety or upstream reason.
 
 The managed API may expose fewer functions than the raw layer. That is
 intentional: an unsafe declaration is not promoted to the default import root
