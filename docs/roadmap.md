@@ -65,7 +65,9 @@ PR #6 的 18 项必需 CI 和合并后 main CI 已通过；Valgrind 按条件跳
 固定 Runtime `2026.5.0` / GenAI `2026.5.0.0`，同步版本守卫、CI 制品
 摘要和 Linux `.2650` 加载候选。升级前先对未修改源码执行新版 SDK 测试。
 现有公共签名和八个 GenAI 功能头文件的绑定范围不变；验证结果和未测范围见
-[兼容性记录](compatibility.md#024--openvino-20265)。候选尚未合并或发布。
+[兼容性记录](compatibility.md#024--openvino-20265)。候选尚未正式发布；
+源码合并不代表发布验收完成。后续验证和工程补齐方向见
+[合并前复查](next-version-assessment.md#024-合并前复查与后续修复方向)。
 
 ## Next priorities
 
