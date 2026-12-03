@@ -1,21 +1,23 @@
 # OpenVINO GenAI implementation audit
 
-## 0.2.4 当前范围
+## 0.2.4 current scope
 
-当前候选基线为 GenAI `2026.5.0.0`，固定提交
-`2de7224b8031aaecf173ed98ecb890dbaac5b2b4`，配套 Runtime `2026.5.0`。
-原有八个功能头文件与历史基线逐字节一致，继续绑定 153 个符号。新增
-`speech_generation_config.h` 和 `text2speech_pipeline.h` 尚未绑定，
-因此不能将现有符号集称为新版完整 C API。
+The candidate pins GenAI `2026.5.0.0`, commit
+`2de7224b8031aaecf173ed98ecb890dbaac5b2b4`, with Runtime `2026.5.0`.
+The eight original functional headers are byte-identical to the historical
+baseline, retaining 153 bound symbols. New `speech_generation_config.h` and
+`text2speech_pipeline.h` remain unbound; the existing symbols are not the
+complete new C API.
 
-Windows 官方完整 SDK 已完成摘要和固定提交头文件核验；更新前的原生无模型
-验证通过，不代表 LLM/VLM/Whisper 真模型或 TTS 可用。更新后验收与边界见
-[兼容性记录](compatibility.md#024--openvino-20265)。
+The official complete Windows SDK passed digest and pinned-header checks.
+Pre-update native no-model tests passed, not LLM/VLM/Whisper inference or TTS.
+See [compatibility](compatibility.md#024--openvino-20265) for post-update
+acceptance and limitations.
 
-## 历史基线
+## Historical baseline
 
-以下记录保留 0.2.2 的实现依据及 0.2.3 的稳定性增量，不代表新版测试结果。
-当时固定的 OpenVINO GenAI 版本为
+The following preserves the 0.2.2 implementation basis and 0.2.3 stability
+changes, not results for the new baseline. The pinned GenAI version then was
 `2026.4.1.0`, tag `2026.4.1.0`, commit
 `ab01d1771e4adaa0e1e08e9d630def170572506c`, paired with the OpenVINO Runtime
 `2026.4.1` baseline.
@@ -72,20 +74,23 @@ run against a real model. Windows, macOS, GPU and NPU GenAI execution were
 not verified in that run. See [C API coverage](c-api-coverage.md) for test detail
 and the [GenAI guide](genai.md) for runtime setup.
 
-## 0.2.3 历史实现与验证
+## 0.2.3 historical implementation and verification
 
-本轮新增 Pipeline 共享调用状态、回调重入拒绝和延迟关闭，以及两阶段字符串
-容量/NUL 校验。公共调用签名、raw 名称及最多 16 对属性的 C 桥限制不变。
+This round added shared Pipeline call state, callback reentry rejection,
+deferred close and two-stage string capacity/NUL checks. Public signatures,
+raw names and the 16-property-pair C bridge limit remained unchanged.
 
-| 证据层 | 本轮结果 | 不覆盖的范围 |
+| Evidence layer | Result in that round | Not covered |
 |---|---|---|
-| 声明对照 | `tools/check_genai_headers.py` 对照真实八头文件，150 个固定声明和三个构造器一致 | 擦除 const 后比较类型和指针层级，不验证布局或运行库 |
-| 布局与调用 | `testGenAiAbi` 三项通过：四种枚举宽度/常量、callback 布局和 C→Nim 调用 | 不加载动态库，不证明完整 ABI |
-| 离线合同 | `testGenAiContract` 11 场景 × 四种配置通过 | stub 不模拟推理，也不证明真实结果的生命周期 |
-| 真实无模型 | `testGenAiSmoke` 九项 × ORC/ARC 通过，解析 153 个符号 | 无模型，不证明生成或转录成功 |
-| 真实模型 | 扩展 LLM 回调和 LLM/Whisper 结果生命周期测试 | 本轮没有模型/音频，未执行 |
+| Declaration comparison | `tools/check_genai_headers.py`: 150 fixed declarations and three constructors matched eight real headers | Types/pointer depth after erasing const; not layout or runtime |
+| Layout and calls | Three `testGenAiAbi` checks passed: four enum widths/constants, callback layout and C-to-Nim invocation | No library loading; not the complete ABI |
+| Offline contracts | `testGenAiContract`: 11 scenarios × four configurations passed | Stub neither simulates inference nor proves native result lifetimes |
+| Native no-model | `testGenAiSmoke`: nine checks × ORC/ARC passed; 153 symbols resolved | No models; not successful generation or transcription |
+| Real models | Expanded LLM callback and LLM/Whisper result lifetime tests | Not executed; no models/audio available for that round |
 
-[本轮实施记录](next-version-assessment.md#023-本地候选实施记录)保存完整验收
-命令与日志位置。仅支持调用线程内的同步回调；同一 Pipeline 不得跨线程共享。
-生成期间输入配置、history 和 images 必须保持打开且不变。返回值校验不能
-防止原生库越界写；原生调用不返回时，延迟关闭无法完成。
+The [implementation record (Chinese)](next-version-assessment.md#023-本地候选实施记录)
+contains commands and log locations. Only synchronous callbacks on the
+calling thread are supported; a Pipeline must not be shared across threads.
+Input settings, history and images must stay open and unchanged during
+generation. Return-value validation cannot prevent native out-of-bounds
+writes; deferred close cannot finish if the native call never returns.

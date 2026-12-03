@@ -13,61 +13,88 @@ and the OpenVINO runtime baseline evolve independently:
 
 ## Unreleased
 
-暂无已完成且尚未归入版本的改动。
+### Documentation and developer checks
 
-## 0.2.4 — 未发布候选
+- Restore English prose in maintained guides, keep Chinese records and DEVLOG
+  regions explicit, and add a language-boundary regression guard to Markdown
+  lint. Consolidate current priorities in the roadmap.
+- Make near-1:1 official C API alignment the binding objective, with declaration
+  auditing before optional managed abstractions. No binding is added here.
 
-### OpenVINO 兼容性
+## 0.2.4 — Unreleased candidate
 
-- Runtime 基线更新为 `2026.5.0`（build `23836`），GenAI 为 `2026.5.0.0`。
-  同步 CI wheel URL/SHA256、版本检查、Linux `2650` 候选名和部署文档。
-- 先用未修改的 `0.2.3` 源码隔离验证新版 SDK：828 次检查通过，四项仅因
-  旧版号守卫失败；真实 CPU 推理、GenAI 无模型功能、示例及安装消费通过。
-  更新后 SDK 的 32 个验收命令和独立 Windows wheel 的 22 个验收命令全部
-  通过；官方 wheel 摘要和头文件核验通过。详见[兼容性文档](docs/compatibility.md)。
-- Runtime 18 个头文件及 GenAI 原有八个功能头文件不变，无须修改既有签名。
-  新增 TTS C API 尚未绑定；153 个符号仅表示原有子集，不再声称新版全覆盖。
-- 公共签名、所有权合同及 Nim 版本要求不变；没有模型下载或正式发布动作。
+### OpenVINO compatibility
 
-## 0.2.3 — 已合并，未发布
+- Update Runtime to `2026.5.0` (build `23836`) and GenAI to `2026.5.0.0`,
+  including CI wheel URLs/SHA256, version checks, Linux `2650` library
+  candidates and deployment documentation.
+- Test the new SDK in isolation against unchanged `0.2.3` source first:
+  828 checks passed; four failed only on the old-version guard. Real CPU
+  inference, GenAI no-model paths, examples and installed consumers passed.
+  After updating, all 32 SDK and 22 independent Windows wheel acceptance
+  commands passed, as did official wheel digests and header comparison.
+  See [compatibility](docs/compatibility.md).
+- Retain the 18 Runtime and eight original GenAI functional headers without
+  signature changes. New TTS C APIs remain unbound; the 153 symbols describe
+  the original subset, not full coverage of the new baseline.
+- Preserve public signatures, ownership contracts and Nim requirements;
+  perform no model download or formal release.
 
-### Nim API 稳定性
+## 0.2.3 — Merged, unreleased
 
-- 三种 GenAI Pipeline 共享活跃状态；同对象/别名的生成、转录、chat 和配置
-  重入在进入 C 前拒绝。回调中关闭立即逻辑生效，C 返回后只释放一次。
-- 四个流式重载保留 `CatchableError` → STOP → `GenAiCallbackError` 转换；
-  未关闭对象在原生失败、缺符号或回调异常后恢复可调用状态。
-- 两阶段字符串读取统一校验 `int` 容量、返回大小和末尾 NUL；保留原生状态
-  异常，不自动重试。返回校验不能防止原生越界写。
-- 修正 Handle 释放顺序注释，增加释放重入及失败后不重试回归，不改变所有权。
-- 公共类型、签名、默认设备与导入路径不变；不修改 Resonance。
+### Nim API stability
 
-### 验证与兼容性
+- Share active-call state across three GenAI Pipeline types. Reject reentrant
+  generation, transcription, chat and configuration through objects or aliases
+  before entering C. Callback close takes effect logically at once and frees
+  the native object once after C returns.
+- Preserve `CatchableError` → STOP → `GenAiCallbackError` conversion in four
+  streaming overloads. Unclosed objects become callable again after native
+  failures, missing symbols or callback exceptions.
+- Validate `int` capacity, returned size and trailing NUL in two-stage string
+  reads. Preserve native status errors without automatic retries. Return-value
+  checks cannot prevent native out-of-bounds writes.
+- Correct Handle release-order comments and add reentrant-release and
+  no-retry-after-failure regressions without changing ownership.
+- Preserve public types, signatures, default devices and import paths;
+  do not modify Resonance.
 
-- 新增 `testGenAiContract`，以独立 stub 验证三种 Pipeline、四个流式重载、
-  回调关闭/重入、错误恢复及 result/metrics 释放计数，覆盖完整内存/构建矩阵。
-- 新增 `testGenAiAbi`，验证固定真实头文件的四类枚举与 callback 布局/调用；
-  逐声明工具单独核对 150 个固定函数和三个构造器，未发现签名差异。
-- 扩展真实无模型 smoke 的 Whisper 配置和 history/JSON 独立存活测试；
-  真实模型回归增加生命周期和回调边界，当前仅编译，不记为推理通过。
-- Runtime `2026.4.1`、GenAI `2026.4.1.0`、Nim 最低 `2.0.0` 和主版本
-  `2.2.12` 不变。具体结果及未验证范围见[实施记录](docs/next-version-assessment.md#023-本地候选实施记录)。
-- 文档采用 Google 技术写作约定；元数据检查同时覆盖中英文 README 和发布说明。
-  后续 PR #6 的 18 项必需 CI 及合并后的 main CI 通过；Valgrind 作业跳过。
-  main 合并提交 `2700501`；未创建 tag、归档或正式发布制品。
+### Verification and compatibility
 
-### 延续的稳定性与开发检查
+- Add `testGenAiContract`: independent stubs cover three Pipelines, four
+  streaming overloads, callback close/reentry, error recovery and
+  result/metrics release counts across memory managers and build modes.
+- Add `testGenAiAbi` for four enum families and callback layout/invocation
+  against pinned real headers. A separate tool compares 150 fixed functions
+  and three constructors, with no signature differences found.
+- Extend native no-model smoke with Whisper settings and independent
+  history/JSON lifetimes. Add real-model lifetime/callback regressions,
+  compiled but not counted as successful inference in that round.
+- Retain Runtime `2026.4.1`, GenAI `2026.4.1.0`, minimum Nim `2.0.0` and
+  primary Nim `2.2.12`. See the
+  [implementation record (Chinese)](docs/next-version-assessment.md#023-本地候选实施记录)
+  for results and omissions.
+- Adopt Google technical writing conventions; metadata checks include both
+  READMEs and release notes. Later, all 18 required PR #6 checks and merged
+  main CI passed, with Valgrind skipped. Merge commit: `2700501`; no tag,
+  archive or formal release artifact was created.
 
-- Markdown 扫描排除 `.qoder` 生成目录，保留项目文档和其他隐藏目录的严格检查，
-  并增加临时目录回归测试。
-- 增加 `nimble testGenAiLoader`：子进程隔离缺库、缺符号、失败后重试、编译期
-  路径优先级和显式路径不回退，覆盖 ORC/ARC、Debug/Release，并接入 CI。
-- 增加 C 适配器离线边界测试：0–16 对属性的顺序与数量、输出和状态透传、
-  17 对属性及嵌入 NUL 的拒绝；三种 managed pipeline 均补充参数校验。
-- 将真实库无模型检查拆为 `nimble testGenAiSmoke`，补充配置和 JSON/history
-  的关闭与失败路径；`nimble testGenAi` 仍先执行 smoke 再运行真模型测试。
-- 上述首批改动当时保留 `0.2.2`，现归入 `0.2.3` 候选；OpenVINO/GenAI
-  基线不变。离线探针不代表真实推理或全量上游 C ABI 已通过验证。
+### Carried-forward stability and developer checks
+
+- Exclude generated `.qoder` content from Markdown scanning while retaining
+  strict project and other hidden-directory checks; add temporary-tree tests.
+- Add `nimble testGenAiLoader`: isolated subprocesses cover missing libraries,
+  missing symbols, retries, compile-time precedence and explicit-path
+  non-fallback under ORC/ARC and Debug/Release, integrated into CI.
+- Add offline C adapter tests for ordering/counts at 0–16 property pairs,
+  output/status forwarding, rejection of 17 pairs and embedded NULs, plus
+  argument validation for all three managed Pipelines.
+- Split native no-model checks into `nimble testGenAiSmoke`, extending config
+  and JSON/history close/failure paths. `nimble testGenAi` still runs smoke
+  before real-model tests.
+- The first changes retained `0.2.2` at that stage and now belong to the
+  `0.2.3` candidate, without OpenVINO/GenAI baseline changes. Offline probes
+  do not prove native inference or complete upstream C ABI verification.
 
 ## 0.2.2
 

@@ -28,7 +28,7 @@ must be covered by a test.
 |---|---|---|
 | Nim | 2.2.12 for the primary job; 2.0.0 as the minimum-supported job | build, `nim check` |
 | `nimpretty` | The one shipped with the pinned Nim | `nimble format`, `nimble formatCheck` |
-| `clang-format` | `.clang-format` 固定配置；当前 CI 未配置版本 pin，工具检查待补 | handwritten C |
+| `clang-format` | Configuration in `.clang-format`; CI version pin and tool check still pending | handwritten C |
 
 Never upgrade a formatter in the same commit as a functional change. A
 formatter upgrade is its own commit containing the configuration change and
@@ -240,16 +240,48 @@ including "to accommodate the raw layer".
 
 ## Technical writing
 
-文档遵循 [Google 技术写作规范](https://developers.google.com/style)，同时保留
-本仓库的格式约束。Google 没有统一的白皮书模板，以下结构是项目约定：
+Follow the [Google developer documentation style guide](https://developers.google.com/style)
+with this repository's formatting rules. Google provides no single white
+paper template; the following structure is a project convention:
 
-- 用简洁、客观的主动表达，统一术语，首次出现时解释缩写。
-- 设计和评估按摘要、背景与范围、方案、验证、限制组织；不改写历史证据。
-- README 保留上手导航，CHANGELOG 保留版本历史，DEVLOG 保持中英文对应。
-- 区分已实现、仅编译、离线 stub、真实无模型、真实模型和未验证；
-  每项验证结论指向可复查的测试或记录。
-- 说明前提、失败行为和已知限制。不把计划、跳过或历史结果写成本轮通过。
-- Markdown 检查只验证机械规则；另行核对措辞、标题结构和证据一致性。
+- Use concise, objective, active prose, consistent terms and defined acronyms.
+- Organize designs and assessments as summary, background and scope, approach,
+  verification and limitations. Preserve historical evidence.
+- Keep onboarding in README, release history in CHANGELOG and matching
+  English/Chinese entries in DEVLOG.
+- Distinguish implemented, compile-only, offline stub, native no-model,
+  real-model and unverified evidence. Link conclusions to reproducible records.
+- State prerequisites, failure behaviour and limits. Plans, skips and past
+  results are not successful checks of the current candidate.
+- Mechanical Markdown checks do not replace review of wording, headings or
+  evidence consistency.
+
+### Documentation language boundaries
+
+- English is the default for maintained documentation, including `README.md`,
+  `CHANGELOG.md`, `RELEASE_NOTES.md`, this guide and the public `docs/` guides.
+  Headings, table prose and explanations use the same language as the file.
+- `README_zh-CN.md` is the Chinese entry point. API names, paths, commands and
+  upstream quotations retain their original spelling; they are not mixed
+  explanatory prose.
+- `DEVLOG.md` is the explicit bilingual exception: its introduction is
+  bilingual, then complete entries live under `## English` and `## 中文`.
+  Update both halves together; never interleave translations inside an entry.
+- Four existing Chinese historical records retain their language and stable
+  paths: `OPENVINO_NIM_0.1_DEVELOPMENT_PLAN.md`,
+  `OPENVINO_NIM_0.2_DEVELOPMENT_PLAN.md`, `docs/resonance-audit.md` and
+  `docs/next-version-assessment.md`. Label them as Chinese in the documentation
+  index; they are not an alternative current roadmap.
+- Do not switch a file's language because the conversation is in Chinese.
+  New translations use a separate language-suffixed file and an explicit
+  navigation entry; they require an agreed scope, not ad hoc bilingual blocks.
+- When translating a heading, update all repository fragment links. Preserve
+  versions, test counts, failures, skips and historical scope.
+- `nimble lint` rejects Han prose in English documents and the English DEVLOG
+  region. Code spans, fenced examples, link destinations and the README
+  language selector are exempt. This is a narrow regression guard, not a
+  language detector or a translation-quality check. Chinese documents still
+  require manual review of their language boundaries.
 
 ## Markdown
 

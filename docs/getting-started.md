@@ -36,9 +36,10 @@ OV_LIB_DIR=$(python -c 'import openvino, os; print(os.path.join(os.path.dirname(
 export LD_LIBRARY_PATH="$OV_LIB_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ```
 
-当前包先尝试 `libopenvino_c.so`，再尝试 `libopenvino_c.so.2650`；不跨
-系列回退到 `2026.4`。wheel 可能仅提供带版本名的文件，还需保证 oneTBB
-可加载。本轮没有执行 Linux 推理，范围见[兼容性记录](compatibility.md)。
+The package tries `libopenvino_c.so`, then `libopenvino_c.so.2650`, without
+falling back to the `2026.4` series. A wheel may supply only the versioned
+file; oneTBB must also be loadable. Linux Runtime CI results and their exact
+scope are recorded in [compatibility](compatibility.md#remote-ci-and-merge-results).
 
 The C library alone is insufficient. `Core` also needs `plugins.xml`, device
 plugins and model frontends from the same runtime installation.
@@ -59,9 +60,10 @@ cd OpenVINO-Nim-API
 nimble install
 ```
 
-当前 `0.2.4` 尚未发布；包索引或仓库 URL 可能选择旧 tag。测试本候选时，
-使用对应源码目录运行 `nimble install`，并核对安装版本与 Runtime 基线。
-包名与导入名均为 `openvino`。
+Version `0.2.4` is not released; package-index or repository-URL installation
+may select an older tag. To test this candidate, run `nimble install` from
+its source directory and verify the installed version and Runtime baseline.
+Both the package and import name are `openvino`.
 
 ## 3. Run the examples
 

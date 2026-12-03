@@ -21,18 +21,21 @@ Corporation.** OpenVINO is a trademark of Intel Corporation.
 
 ## Status
 
-Version `0.2.4` 是未发布候选，基线更新为 Runtime `2026.5.0` / GenAI
-`2026.5.0.0`。保留 `0.2.3` 的 Pipeline 重入保护、延迟关闭和字符串校验，
-公共调用签名不变。升级前已在不改源码的隔离环境运行新版 SDK：Windows CPU
-推理、ABI、生命周期、示例、安装消费和 GenAI 无模型功能通过；四项旧版号
-守卫失败单独记录，不记为全绿。升级后 SDK 的 32 个验收命令和独立 Windows
-wheel 的 22 个验收命令全部通过，版本守卫无例外。
-详见[本轮兼容性记录](docs/compatibility.md)。
+Version `0.2.4` is an unreleased candidate targeting Runtime `2026.5.0` and
+GenAI `2026.5.0.0`. It retains the `0.2.3` Pipeline reentry guards, deferred
+close and string validation without changing public signatures. Before the
+update, isolated SDK tests on unchanged source passed Windows CPU inference,
+ABI, lifetimes, examples, installation and GenAI no-model checks; four
+old-version guard failures are recorded separately, not as an all-green run.
+After the update, all 32 SDK and 22 independent Windows wheel acceptance
+commands passed, including every version guard. PR #7 and merged main CI
+also passed; see [compatibility](docs/compatibility.md).
 
-GenAI 保持原有八头文件、153 个符号的范围；新版 TTS C API 尚未绑定。
-Linux 真模型记录属于历史 `0.2.2`，不是新版 LLM/Whisper/VLM 推理证据。
-本轮没有创建 tag、发布制品、下载模型或修改 Resonance。
-详见[发布说明](RELEASE_NOTES.md)和 [GenAI 指南](docs/genai.md)。
+GenAI retains the original eight-header, 153-symbol scope. New TTS C APIs
+remain unbound. Historical Linux model results belong to `0.2.2`, not to
+new-baseline LLM/Whisper/VLM inference. No tag, release artifact, model
+download or Resonance change was made. See the [release notes](RELEASE_NOTES.md)
+and [GenAI guide](docs/genai.md).
 
 Version `0.2.1` was released on 2026-11-15 with correctness and memory safety fixes. See the
 [GitHub Release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.1) and [0.2.1 changelog](CHANGELOG.md#021).
@@ -54,7 +57,8 @@ verified against `2026.4.0`). Download the source archives from the
 The foundational design and initial release work are tracked in
 [OPENVINO_NIM_0.1_DEVELOPMENT_PLAN.md](OPENVINO_NIM_0.1_DEVELOPMENT_PLAN.md).
 
-历史 Runtime 验证覆盖 CPU、GPU 和 NPU 同步/异步推理；本轮新版仅验证 CPU。
+Historical Runtime tests cover CPU, GPU and NPU synchronous/asynchronous
+inference; the new baseline has been verified on CPU only.
 `Core`,
 `Model`, `CompiledModel`, `InferRequest`, `Tensor`, partial shapes, reshape,
 `CompletionQueue`, preprocessing plans, properties, profiling and explicit
@@ -83,15 +87,15 @@ already works unless it says so.
 | Capability | Implementation status | Notes |
 |---|---|---|
 | Managed Nim API | Available | `Core`, `Model`, `CompiledModel`, `InferRequest`, `Tensor`, shapes and properties |
-| Raw C ABI layers | Available | Runtime `2026.5.0`；GenAI `2026.5.0.0` 的原有八头文件子集，TTS 未绑定 |
-| Synchronous CPU inference | Available | 本轮新版验证 Windows x64；Linux 和远程 CI 结果属于历史基线 |
-| Synchronous GPU & NPU inference | Available (Windows x86_64) | 历史 `2026.4` 验证 Intel iGPU、NVIDIA dGPU 和 Intel AI Boost；新版未重跑 |
+| Raw C ABI layers | Available | Runtime `2026.5.0`; original eight-header GenAI `2026.5.0.0` subset, without TTS |
+| Synchronous CPU inference | Available | New baseline passed Windows x64 locally and Linux/Windows CI; see compatibility for exact scope |
+| Synchronous GPU & NPU inference | Available (Windows x86_64) | Historical `2026.4` tests cover Intel iGPU, NVIDIA dGPU and Intel AI Boost; not rerun on the new baseline |
 | Runtime discovery and diagnostics | Available | Version, device listing, symbol checks and actionable loader errors |
-| Profiling and explicit blob I/O | Available | 新版验证 CPU；GPU/NPU 记录属于历史基线，不提供隐式缓存或设备策略 |
+| Profiling and explicit blob I/O | Available | New-baseline CPU verified; GPU/NPU results are historical; no implicit cache or device policy |
 | Asynchronous inference | Available (new in 0.2.0) | `startAsync`, `wait`, `waitFor`, `cancel` and `CompletionQueue`; the Runtime trampoline does not execute Nim user callbacks; GenAI synchronous callbacks use a separate contract |
 | Dynamic shapes and reshape | Available (new in 0.2.0) | `PartialShape`, `Port.partialShape` and `Model.reshape`; the NPU plugin needs bounded or static shapes |
 | Layout and preprocessing | Available (new in 0.2.0) | `Layout` and a declarative `PreprocessPlan` applied in one call |
-| Optional OpenVINO GenAI C API | Available (new in 0.2.2) | 153 个既有 C 符号：150 个声明及三个构造器适配器；LLM/chat、VLM、Whisper；新版仅完成无模型验证，历史 Linux 真模型证据见兼容性文档 |
+| Optional OpenVINO GenAI C API | Available (new in 0.2.2) | 153 existing C symbols: 150 declarations and three adapted constructors; LLM/chat, VLM, Whisper; new-baseline native checks are no-model only; see compatibility for historical Linux models |
 | Request pools, remote contexts | Roadmap | See [the roadmap](docs/roadmap.md) |
 
 The roadmap is deliberately explicit about what is not implemented. See
@@ -191,9 +195,9 @@ drift apart.
 | Component | Requirement |
 |---|---|
 | Nim | 2.0.0 or newer; CI pins the exact versions that are verified |
-| OpenVINO Runtime | `2026.5.0`；本轮 Windows CPU，旧版验证记录保留为历史 |
+| OpenVINO Runtime | `2026.5.0`; local Windows CPU and Linux/Windows CPU CI passed; older results remain historical |
 | Tier 1 platforms | Windows x86_64, Linux x86_64 |
-| Verified devices | 本轮为 Windows CPU；历史 Linux/GPU/NPU 结果不代表新版已验证 |
+| Verified devices | CPU on the new baseline; historical GPU/NPU results do not establish new-baseline verification |
 
 The C API floor remains `2026.4`; the current pinned baseline is `2026.5.0`. This package uses the
 non-variadic properties API (`ov_property_t`, `ov_core_compile_model_props`,
@@ -221,7 +225,7 @@ visible to the dynamic loader:
 | Platform | Library | Loader notes |
 |---|---|---|
 | Windows | `openvino_c.dll` | Must be on the DLL search path |
-| Linux | `libopenvino_c.so` or `libopenvino_c.so.2650` | 必须位于加载路径；不跨系列回退到 `2026.4`，本轮未执行 Linux 推理 |
+| Linux | `libopenvino_c.so` or `libopenvino_c.so.2650` | Must be on the loader path; no cross-series fallback to `2026.4`; see compatibility for Linux CPU CI evidence |
 
 Loading `openvino_c` alone is not enough to run inference. `Core` also needs
 `plugins.xml`, the device plugins and the model frontends from the same

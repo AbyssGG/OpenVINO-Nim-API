@@ -17,6 +17,7 @@
 ## found rather than stopping at the first one.
 
 import std/[algorithm, os, strutils]
+from std/unicode import runes
 
 const
   fence = "```"
@@ -47,6 +48,17 @@ const
   devlogEnglishHeading = "## English"
   devlogChineseHeading = "## 中文"
   devlogEntryPrefix = "### "
+
+  chineseDocuments = [
+    "README_zh-CN.md",
+    "OPENVINO_NIM_0.1_DEVELOPMENT_PLAN.md",
+    "OPENVINO_NIM_0.2_DEVELOPMENT_PLAN.md",
+    "docs/resonance-audit.md",
+    "docs/next-version-assessment.md"]
+    ## 精确仓库相对路径；不能让任意同名文件绕过英文正文检查。
+
+  readmeLanguageSelector = "**English** | [简体中文](README_zh-CN.md)"
+    ## 英文入口唯一允许的中文导航行。
 
 type Problem = tuple[line: int, message: string]
   ## A single finding. `line` is 0 for whole-file problems.
@@ -249,6 +261,85 @@ proc extractNimBlocks(raw: string): seq[string] =
       current.add(line)
       current.add('\n')
 
+proc proseOnly(line: string): string =
+  ## 去掉配对行内代码和链接目标，保留链接标签中的正文。
+  var index = 0
+  while index < line.len:
+    if line[index] == '`':
+      var width = 1
+      while index + width < line.len and line[index + width] == '`':
+        inc width
+      let close = line.find(repeat('`', width), index + width)
+      if close >= 0:
+        index = close + width
+        continue
+    if line[index] == ']' and index + 1 < line.len and line[index + 1] == '(':
+      var
+        cursor = index + 2
+        depth = 1
+      while cursor < line.len and depth > 0:
+        if line[cursor] == '(':
+          inc depth
+        elif line[cursor] == ')':
+          dec depth
+        inc cursor
+      if depth == 0:
+        index = cursor
+        continue
+    result.add(line[index])
+    inc index
+
+proc containsHan(text: string): bool =
+  ## 只识别汉字区域，不把重音字母或 Unicode 标点当作语言混排。
+  for character in runes(text):
+    let value = int(character)
+    if value in 0x3400 .. 0x4DBF or value in 0x4E00 .. 0x9FFF or
+        value in 0xF900 .. 0xFAFF or value in 0x20000 .. 0x323AF:
+      return true
+
+proc checkDocumentLanguage*(path, raw, root: string): seq[Problem] =
+  ## 检查相对 root 的英文文档与 DEVLOG 英文区，不访问文件或修改正文。
+  ## 仅作汉字混入回归门禁；代码、目标路径和显式中文文件不参与语言识别。
+  let relative = relativePath(path, root).replace('\\', '/')
+  if relative in chineseDocuments:
+    return
+  let isDevlog = relative == devlogPath
+  var
+    english = not isDevlog
+    fenceMarker = ""
+    fenceWidth = 0
+    lineNumber = 0
+  for line in raw.splitLines():
+    inc lineNumber
+    let trimmed = line.strip()
+    if trimmed.startsWith("```") or trimmed.startsWith("~~~"):
+      let marker = $trimmed[0]
+      var width = 0
+      while width < trimmed.len and trimmed[width] == trimmed[0]:
+        inc width
+      if fenceMarker.len == 0:
+        fenceMarker = marker
+        fenceWidth = width
+      elif marker == fenceMarker and width >= fenceWidth and
+          trimmed[width .. ^1].strip().len == 0:
+        fenceMarker = ""
+      continue
+    if fenceMarker.len > 0:
+      continue
+    if isDevlog:
+      if line == devlogEnglishHeading:
+        english = true
+      elif line == devlogChineseHeading:
+        english = false
+    if not english:
+      continue
+    if relative == readmePath and line == readmeLanguageSelector:
+      continue
+    if containsHan(proseOnly(line)):
+      result.add((lineNumber,
+        "Han prose in an English region; use the designated language file " &
+        "or DEVLOG section (STYLE_GUIDE.md#documentation-language-boundaries)"))
+
 proc checkReadmeExample(): seq[Problem] =
   ## Verifies that the README's Nim example is the code in
   ## `examples/minimal.nim`.
@@ -279,7 +370,9 @@ proc main() =
     sawDevlog = false
   for path in paths:
     var problems = checkMarkdown(path)
-    problems.add(checkLocalLinks(path, readFile(path)))
+    let raw = readFile(path)
+    problems.add(checkLocalLinks(path, raw))
+    problems.add(checkDocumentLanguage(path, raw, getCurrentDir()))
     if lastPathPart(path) == devlogPath:
       sawDevlog = true
       problems.add(checkDevlogParity(readFile(path)))

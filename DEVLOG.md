@@ -31,6 +31,31 @@ Phase numbers refer to
 
 ## English
 
+### 2026-12-03 Documentation language boundaries and C API alignment
+
+Recent updates mixed Chinese explanations into English guides. Restored the
+English prose and navigation, while retaining the Chinese README, four
+explicit historical records and this log's separate language regions. The
+style guide now defines those boundaries; Markdown lint rejects Han prose in
+English regions, with narrow exemptions for code, link targets and the
+README language selector. Regression tests cover failures, exemptions,
+precise paths and DEVLOG regions; this is not a full language detector.
+
+The first PR #8 CI run found an ambiguous `strip` call on both Nim `2.0.0`
+jobs: a whole-module Unicode alias also exposed `unicode.strip` alongside
+`strutils.strip`. Primary Nim had accepted it locally. The follow-up imports
+only `runes`; minimum Nim and CI requirements remain unchanged. The initial
+[failed run](https://github.com/AbyssGG/OpenVINO-Nim-API/actions/runs/47058626444)
+remains part of the evidence, not a passing validation of that commit.
+
+The roadmap now prioritizes near-1:1 official C API mapping and declaration
+inventory over optional managed abstractions. Direct bindings, bounded
+adapters, missing APIs and managed conveniences must be reported separately.
+Existing varargs and ownership restrictions remain intact. Updated stale
+current-status summaries to reference the already-recorded PR #7 CI, without
+rewriting local or historical evidence. This change adds no binding, runtime
+result, model download or release action.
+
 ### 2026-12-03 0.2.4 candidate and OpenVINO 2026.5 baseline
 
 PR #6 merged the 0.2.3 stability changes after all 18 required CI checks passed;
@@ -769,6 +794,24 @@ ThreadSanitizer cannot run because OpenVINO loads `libtbbbind` with
 `RTLD_DEEPBIND`. The `0.1` tests passed unmodified throughout.
 
 ## 中文
+
+### 2026-12-03 文档语言边界与 C API 对齐
+
+近期更新把中文说明混入英文指南。本次恢复英文正文与导航，保留中文 README、
+四份明确列出的中文历史记录以及本日志的独立语言区域。风格指南补充了语言边界；
+Markdown lint 拦截英文区域中的汉字正文，仅豁免代码、链接目标及 README 语言
+导航。回归测试覆盖拒绝、豁免、精确路径和 DEVLOG 分区；这不是完整语言识别器。
+
+PR #8 首轮 CI 在两个 Nim `2.0.0` 作业发现 `strip` 重载歧义：整个 Unicode
+模块的别名导入仍暴露 `unicode.strip`，与 `strutils.strip` 冲突，而本地主版本
+Nim 编译曾通过。后续改为只导入 `runes`，最低 Nim 和 CI 要求不变。
+保留[首轮失败记录](https://github.com/AbyssGG/OpenVINO-Nim-API/actions/runs/47058626444)，
+不将该提交的检查记为通过。
+
+路线图改为优先尽量 1:1 映射官方 C API 并核对声明清单，额外 managed 抽象后置。
+直接绑定、受限适配器、未绑定接口和 managed 便捷封装分别记录，现有 varargs
+及所有权限制不变。当前状态摘要改为引用已有 PR #7 CI 证据，不改写本地或历史
+结果。本次没有新增绑定、运行时验证、模型下载或发布动作。
 
 ### 2026-12-03 0.2.4 候选与 OpenVINO 2026.5 基线
 
