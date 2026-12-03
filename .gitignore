@@ -20,6 +20,8 @@ build/
 
 # Compiled test and example binaries live next to their sources
 tests/**/t[a-z]*
+# 工具测试分类目录不是编译产物；先允许遍历，再保留 Nim 测试源码。
+!tests/unit/tooling/
 !tests/**/t[a-z]*.nim
 examples/*
 !examples/*.nim

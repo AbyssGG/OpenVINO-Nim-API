@@ -15,6 +15,10 @@ and the OpenVINO runtime baseline evolve independently:
 
 ### Documentation and developer checks
 
+- Classify formal test sources by component and prerequisites: Runtime,
+  GenAI, package metadata and tooling unit groups; separate Runtime/GenAI
+  ABI probes and offline/native GenAI tests. Preserve task names and cases,
+  update imports and fixture paths, and document placement in `tests/README.md`.
 - Restore English prose in maintained guides, keep Chinese records and DEVLOG
   regions explicit, and add a language-boundary regression guard to Markdown
   lint. Consolidate current priorities in the roadmap.

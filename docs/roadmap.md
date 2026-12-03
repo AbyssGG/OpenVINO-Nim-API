@@ -141,7 +141,7 @@ they do not authorize implementation of every item.
 
 - Evidence: [streaming callbacks](../src/openvino/genai.nim) use stack context.
   [Shared state](../src/openvino/private/genai_state.nim) and
-  [offline contracts](../tests/genai/tgenai_contract.nim) cover reentry and
+  [offline contracts](../tests/genai/offline/tgenai_contract.nim) cover reentry and
   deferred release, but stubs do not prove native callback or result lifetimes.
 - Work: use approved models to verify callback threads and timing, STOP/CANCEL,
   handler exceptions, alias close and reentry rejection. Do not download
@@ -211,9 +211,9 @@ runtime result or support claim is implied.
 #### A1: Runtime loader failure matrix and deployment diagnostics
 
 - Evidence: the [Runtime loader](../src/openvino/raw/loader.nim) has catchable
-  errors and diagnostics; [library tests](../tests/unit/tlibrary.nim) mainly
+  errors and diagnostics; [library tests](../tests/unit/runtime/tlibrary.nim) mainly
   cover names and message text. Do not duplicate existing
-  [GenAI loader tests](../tests/genai/tgenai_loader.nim).
+  [GenAI loader tests](../tests/genai/offline/tgenai_loader.nim).
 - Acceptance: isolated fixtures cover missing libraries, functions, data
   symbols, explicit-path non-fallback, wrong architecture, damaged files,
   missing dependencies and plugins. Assert error type, paths and failure
@@ -240,7 +240,7 @@ runtime result or support claim is implied.
 
 #### A3: Randomized boundary tests and controlled native memory checks
 
-- Evidence: [Shape tests](../tests/unit/tshape.nim), string capacity and Handle
+- Evidence: [Shape tests](../tests/unit/runtime/tshape.nim), string capacity and Handle
   tests use fixed cases; input combinations and call sequences can be added.
 - Acceptance: fixed seeds cover dimensions, integer limits, NUL, returned
   capacities, close and reentry sequences; retain minimized failing inputs.

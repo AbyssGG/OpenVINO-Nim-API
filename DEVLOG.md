@@ -31,6 +31,22 @@ Phase numbers refer to
 
 ## English
 
+### 2026-12-03 Formal test directory classification
+
+Moved 27 test/probe files into component and prerequisite groups. Unit tests
+now distinguish Runtime, GenAI, package metadata and development tools; ABI
+probes distinguish Runtime and GenAI; GenAI subprocess stubs are separate
+from native-library and model tests. Integration, lifecycle, hardware,
+installed-consumer and fixture directories retain their existing roles.
+
+The move preserved file bytes before the necessary relative-import, metadata
+root and fixture-path adjustments. All 31 Nim test/helper sources remain.
+Nimble task names and case assertions are unchanged, including recursive unit
+collection and explicit offline stub builds. Current links follow the moved
+files; historical commands keep their original spelling. Local environment
+scripts, downloaded models and ignored binaries are not formal test sources.
+No model or hardware execution is implied by this directory change.
+
 ### 2026-12-03 Documentation language boundaries and C API alignment
 
 Recent updates mixed Chinese explanations into English guides. Restored the
@@ -794,6 +810,19 @@ ThreadSanitizer cannot run because OpenVINO loads `libtbbbind` with
 `RTLD_DEEPBIND`. The `0.1` tests passed unmodified throughout.
 
 ## 中文
+
+### 2026-12-03 正式测试目录分类
+
+将 27 个测试及探针文件按组件和依赖条件归类：单元测试区分 Runtime、GenAI、
+包元数据和开发工具，ABI 探针区分 Runtime 与 GenAI，GenAI 子进程 stub 与真实
+库、模型测试分开。集成、生命周期、硬件、独立安装消费者和 fixture 目录保留
+原有职责。
+
+移动时先核对内容逐字节不变，再调整必要的相对导入、元数据根目录和 fixture
+路径，31 个 Nim 测试及辅助源文件全部保留。Nimble 任务名和用例断言不变，
+包括递归单测收集与显式离线 stub 构建。当前链接跟随文件移动，历史命令保留
+当时的路径写法；本机环境脚本、下载模型和忽略的二进制不属于正式测试源码。
+本次目录调整不表示执行了模型或硬件验证。
 
 ### 2026-12-03 文档语言边界与 C API 对齐
 
