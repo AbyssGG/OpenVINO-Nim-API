@@ -19,11 +19,13 @@ suite "optional GenAI public surface":
     check int(rawGenAi.OV_GENAI_STREAMING_STATUS_STOP) == 1
     check int(rawGenAi.OV_GENAI_STREAMING_STATUS_CANCEL) == 2
 
-  test "the complete upstream C symbol list includes constructors":
+  test "已绑定八个头文件的符号集合包含三种构造器":
     check rawGenAi.GenAiApiSymbols.len == 153
     check "ov_genai_llm_pipeline_create" in rawGenAi.GenAiApiSymbols
     check "ov_genai_vlm_pipeline_create" in rawGenAi.GenAiApiSymbols
     check "ov_genai_whisper_pipeline_create" in rawGenAi.GenAiApiSymbols
+    # 2026.5 新增的语音合成 C API 不属于当前绑定范围。
+    check "ov_genai_text2speech_pipeline_create" notin rawGenAi.GenAiApiSymbols
 
   test "the optional loader has platform candidates without loading them":
     check rawGenAi.candidateGenAiLibraries().len > 0

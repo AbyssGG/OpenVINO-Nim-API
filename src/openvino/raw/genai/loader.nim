@@ -51,7 +51,7 @@ proc genAiLibrary(): LibHandle =
       genAiHandle = handle
       return handle
   var message = "Could not load the optional OpenVINO GenAI C API library.\n"
-  message.add("  Expected GenAI baseline: 2026.4.1.0\n")
+  message.add("  Expected GenAI baseline: 2026.5.0.0\n")
   message.add("  Library names tried:\n")
   for candidate in candidates:
     message.add("    " & candidate & "\n")
@@ -67,7 +67,7 @@ proc genAiFunctionSymbol*(name: string): pointer =
   if address == nil:
     var err = newException(GenAiLibraryError,
       "The OpenVINO GenAI C API library does not export '" & name &
-      "'; it may not match GenAI 2026.4.1.0.")
+      "'; it may not match GenAI 2026.5.0.0.")
     err.symbol = name
     err.attempted = candidateGenAiLibraries()
     raise err

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
-"""逐项对照固定 GenAI C 声明与 Nim raw 类型，不替代编译器 ABI 探针。"""
+"""对照已绑定的八个 GenAI C 头文件；不覆盖新增 TTS，也不替代 ABI 探针。"""
 
 import argparse
 from pathlib import Path
@@ -104,7 +104,8 @@ def main():
     for name, expected in sorted(bound.items()):
         require(native[name][:2] == expected, (name, native[name], expected))
         print(f"[fixed] {native[name][2]} {name}: {expected}")
-    print("PASS: 150 fixed declarations + 3 variadic constructors; 8 headers.")
+    print("PASS: 150 fixed declarations + 3 variadic constructors; 8 bound headers.")
+    print("范围不含 2026.5 新增的 speech_generation_config.h 和 text2speech_pipeline.h。")
     print("Const qualifiers erased for Nim comparison; no layout or library check.")
 
 

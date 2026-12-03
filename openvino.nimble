@@ -66,7 +66,7 @@ proc stringMetadata(name: string): string =
 #
 # `nimble releaseCheck` closes the loop by asserting each literal against
 # src/openvino/version.nim, so the single source of truth still wins.
-version = "0.2.3"
+version = "0.2.4"
 author = "WANG"
 description = "Community-maintained Nim bindings for the OpenVINO Runtime and " &
   "GenAI C APIs. Not an official Intel or OpenVINO project."
@@ -423,7 +423,7 @@ task testGenAiAbi, "Check GenAI layouts and callbacks against real headers":
                  "whisper_generation_config", "whisper_pipeline"]:
     if includeDir.len == 0 or not fileExists(includeDir &
         "/openvino/genai/c/" & header & ".h"):
-      echo "Missing GenAI 2026.4.1.0 header: ", header, ".h"
+      echo "Missing GenAI 2026.5.0.0 header: ", header, ".h"
       echo "Set OPENVINO_GENAI_INCLUDE_DIR (fallback: OPENVINO_INCLUDE_DIR)."
       quit(1)
   echo "GenAI headers: ", includeDir
@@ -729,7 +729,7 @@ task releaseCheck, "Verify version metadata is consistent across the repo":
     minimumNim = stringMetadata("MinimumNimVersion")
     openVinoVersion = stringMetadata("TargetOpenVinoVersion")
     openVinoTag = stringMetadata("TargetOpenVinoTag")
-    expectedPrefix = "2026.4."
+    expectedPrefix = "2026.5."
 
   if version != packageVersion:
     failures.add("manifest version '" & version &

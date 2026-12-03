@@ -11,7 +11,7 @@ provides a bilingual entry point.
 |---|---|
 | I am new to the project | [Getting started](getting-started.md) |
 | I need the public types and functions | [API overview](api-overview.md) |
-| I need optional text, vision or speech generation | [GenAI guide](genai.md) |
+| 需要文本生成、视觉语言或语音转录（不含 TTS） | [GenAI guide](genai.md) |
 | I need the generated symbol pages | [API index](api-index.html) after `nimble docs` |
 | I need to know what really works | [Compatibility](compatibility.md) |
 | I need to diagnose a loader or runtime failure | [Troubleshooting](troubleshooting.md) |

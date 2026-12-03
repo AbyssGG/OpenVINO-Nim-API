@@ -1,7 +1,7 @@
 # OpenVINO C API coverage
 
-This document is the coverage contract between the pinned OpenVINO `2026.4.1`
-(and `2026.4.0`) headers, the GenAI `2026.4.1.0` C headers, and
+This document is the coverage contract between the pinned OpenVINO `2026.5.0`
+headers, the GenAI `2026.5.0.0` C headers, and
 `src/openvino/raw/`. It describes the current repository, not an old
 implementation plan. A header being bound does not mean every function has a
 real-model behaviour test; the test section states what has been exercised.
@@ -10,17 +10,17 @@ real-model behaviour test; the test section states what has been exercised.
 
 | Item | Value |
 |---|---|
-| Upstream release | `2026.4.1` (headers byte-identical to `2026.4.0`) |
-| Upstream tag and commit | `2026.4.1`, `e213a14` (`2026.4.0` commit `99c8149`) |
+| Upstream release | `2026.5.0` (headers byte-identical to `2026.4.1` and `2026.4.0`) |
+| Upstream tag and commit | `2026.5.0`, `f36b4c17f38cabca6d928606a1a0c996698fa5eb` (`2026.4.0` commit `99c8149`) |
 | Header location | `runtime/include/openvino/c/*.h` in the release package |
 | Windows library | `openvino_c.dll` |
-| Linux libraries | `libopenvino_c.so`, `libopenvino_c.so.2641` and `libopenvino_c.so.2640` |
+| Linux libraries | `libopenvino_c.so`, `libopenvino_c.so.2650` |
 
-The fixed upstream references are [the release](https://github.com/openvinotoolkit/openvino/releases/tag/2026.4.1),
-[`ov_common.h`](https://raw.githubusercontent.com/openvinotoolkit/openvino/2026.4.1/src/bindings/c/include/openvino/c/ov_common.h),
-[`ov_core.h`](https://raw.githubusercontent.com/openvinotoolkit/openvino/2026.4.1/src/bindings/c/include/openvino/c/ov_core.h),
-[`ov_tensor.h`](https://raw.githubusercontent.com/openvinotoolkit/openvino/2026.4.1/src/bindings/c/include/openvino/c/ov_tensor.h),
-and [`ov_infer_request.h`](https://raw.githubusercontent.com/openvinotoolkit/openvino/2026.4.1/src/bindings/c/include/openvino/c/ov_infer_request.h).
+The fixed upstream references are [the release](https://github.com/openvinotoolkit/openvino/releases/tag/2026.5.0),
+[`ov_common.h`](https://raw.githubusercontent.com/openvinotoolkit/openvino/2026.5.0/src/bindings/c/include/openvino/c/ov_common.h),
+[`ov_core.h`](https://raw.githubusercontent.com/openvinotoolkit/openvino/2026.5.0/src/bindings/c/include/openvino/c/ov_core.h),
+[`ov_tensor.h`](https://raw.githubusercontent.com/openvinotoolkit/openvino/2026.5.0/src/bindings/c/include/openvino/c/ov_tensor.h),
+and [`ov_infer_request.h`](https://raw.githubusercontent.com/openvinotoolkit/openvino/2026.5.0/src/bindings/c/include/openvino/c/ov_infer_request.h).
 
 The 18 installed header SHA-256 values are recorded in the repository history
 and are checked against the pinned runtime by CI. The ABI probe also checks the
@@ -30,14 +30,18 @@ values and layout that cannot be established by a Nim declaration alone.
 
 | Item | Value |
 |---|---|
-| Upstream release | OpenVINO GenAI `2026.4.1.0` |
-| Upstream tag and commit | `2026.4.1.0`, `ab01d1771e4adaa0e1e08e9d630def170572506c` |
+| Upstream release | OpenVINO GenAI `2026.5.0.0` |
+| Upstream tag and commit | `2026.5.0.0`, `2de7224b8031aaecf173ed98ecb890dbaac5b2b4` |
 | Header location | `src/c/include/openvino/genai/c/*.h` |
 | Runtime library | `openvino_genai_c` plus matching GenAI, Runtime and Tokenizers libraries |
 | Raw module | `openvino/raw/genai` |
 | Managed module | `openvino/genai` |
 
-The eight functional GenAI headers are `chat_history.h`,
+当前绑定的八个 GenAI 功能头文件如下；新版另外新增的
+`speech_generation_config.h` 和 `text2speech_pipeline.h` 尚未绑定。
+153 个符号不是 `2026.5.0.0` 的完整 C API。
+
+The eight bound functional GenAI headers are `chat_history.h`,
 `generation_config.h`, `json_container.h`, `llm_pipeline.h`, `perf_metrics.h`,
 `vlm_pipeline.h`, `whisper_generation_config.h`, and `whisper_pipeline.h`.
 Their 153 function symbols are tracked by `GenAiApiSymbols`; 150 fixed-signature
@@ -47,9 +51,10 @@ and forwards at most 16 string property pairs. All normal C calls remain
 lazily resolved, and importing `openvino` does not load GenAI.
 
 The Linux GenAI library candidates are `libopenvino_genai_c.so`, then
-`libopenvino_genai_c.so.2641` and earlier patch SONAMEs. Windows and macOS
-candidates are declared. Historical model verification used Linux x86_64;
-the 0.2.3 candidate also has Windows x64 real-library, no-model verification.
+`libopenvino_genai_c.so.2650`. 本轮未执行 Linux GenAI 加载；可用显式路径
+指定发行包的实际库名。Windows 和 macOS 也声明了平台候选名。
+历史真模型验证使用 Linux x86_64；本轮 Windows 验证仅覆盖真实库无模型路径。
+声明候选名不代表已验证对应平台。
 Set `OPENVINO_GENAI_C_LIBRARY` or compile with
 `-d:openvinoGenAiLib=<full path>` when the library is not on the loader path.
 The tokenizer plugin path remains the GenAI runtime's responsibility and is
@@ -108,7 +113,7 @@ a12a4c241bccbc9cd3cf68f39b13c91701a78cd062a97004ae8f1612b10d4650  ov_shape.h
 | `ov_partial_shape.h` | `raw/partial_shape` | `ov_partial_shape_t` and all eight functions; the managed layer uses only `ov_partial_shape_free` |
 | `ov_layout.h` | `raw/layout` | Layout create, format and release |
 | `ov_prepostprocess.h` | `raw/prepostprocess` | All 39 non-variadic functions, the seven opaque child types and the color format, resize algorithm and padding mode enumerations |
-| GenAI's eight C headers | `raw/genai` and `genai` | All 153 C symbols, including the three variadic constructors via the adapter; managed LLM/chat, VLM, Whisper, JSON, settings, results, callbacks and metrics |
+| GenAI's eight bound C headers | `raw/genai` and `genai` | All 153 C symbols, including the three variadic constructors via the adapter; managed LLM/chat, VLM, Whisper, JSON, settings, results, callbacks and metrics |
 
 The `0.2.0` additions were checked against the upstream C binding sources at
 tag `2026.4.0` and measured on the runtime in Phase 0 of the 0.2 plan. The
@@ -131,16 +136,16 @@ evidence, including the upstream defects listed below, is recorded in
 | `nimble testGenAiSmoke` | 真实库 153 个符号解析、JSON/history、配置和关闭；无需模型 |
 | `nimble testGenAi` | 真实 LLM/Whisper 模型、音频、结果与回调；本轮未运行 |
 
-本轮 Windows x64 的头文件、合同及真实无模型测试通过，完整日志见
-[0.2.3 实施记录](next-version-assessment.md#023-本地候选实施记录)。
+`0.2.3` 的头文件、合同及无模型证据见
+[历史实施记录](next-version-assessment.md#023-本地候选实施记录)。
+`0.2.4` 的新版头文件、真实库及 CPU 回归单独记录在[兼容性文档](compatibility.md)。
 历史 `0.2.2` 曾在 Linux x86_64 CPU、ORC/ARC 下使用 TinyLlama 和
 OpenVINO Whisper Tiny 通过真模型测试，不代表新代码已重跑。VLM 真模型、
 Windows 真模型、macOS 及 GenAI GPU/NPU 未验证。
 
-The C++ GenAI API includes pipeline families that the pinned C headers do not
-expose, such as image/video generation, speech generation and embedding or
-reranking APIs. They are outside this C binding's coverage; see
-[the GenAI guide](genai.md).
+新版已经提供语音合成 C API，但当前 raw/managed 层均未绑定。图像/视频生成、
+embedding/reranking 等其他 C++ 功能也不属于当前绑定范围；不能将旧版的
+“仅有 C++ 接口”结论套用于新版 TTS。见 [GenAI 指南](genai.md)。
 
 ## ABI-sensitive facts
 
@@ -190,6 +195,7 @@ reranking APIs. They are outside this C binding's coverage; see
 | `ov_preprocess_input_tensor_info_set_color_format_with_subname` | Variadic; the array form `_with_subnames` is bound instead |
 | `ov_preprocess_input_tensor_info_set_memory_type` in the managed API | Bound raw; GPU surfaces belong to remote contexts |
 | `ov_remote_context.h` | Device-specific memory ownership |
+| GenAI `speech_generation_config.h`, `text2speech_pipeline.h` | 新版 TTS 的配置、结果 tensor 所有权和构造器桥接尚未实现及验证 |
 | Mutable ports, `ov_model_reshape_by_ports`, `_set_tensor_by_port`, `_get_tensor_by_port` | Need `ov_output_port_t`; name- and index-based forms cover the managed API |
 | String tensors and cache-encryption callbacks | Need dedicated managed representations and lifetime rules |
 | `ov_shutdown` and device-version lists | Process-wide or multi-result teardown is not needed by the supported path |

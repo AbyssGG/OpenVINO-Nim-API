@@ -26,11 +26,10 @@ suite "the shared library version suffix":
       $TargetOpenVinoMinor & $TargetOpenVinoPatch
 
   test "the suffix for the current baseline is the one a real install uses":
-    # The literal is the name observed on OpenVINO 2026.4.1 installed with pip:
-    # libopenvino_c.so.2641. Asserting the derivation alone would keep passing
-    # if the scheme itself were wrong, so the measured value is pinned too.
-    check TargetOpenVinoVersion == "2026.4.1"
-    check soVersionSuffix == "2641"
+    # 同时固定新版的预期库名，避免仅验证推导式而漏掉规则错误。
+    # 制品内容核对与 Linux 实际加载是不同的验证层次。
+    check TargetOpenVinoVersion == "2026.5.0"
+    check soVersionSuffix == "2650"
 
   test "the version components agree with the version string":
     let parts = TargetOpenVinoVersion.split('.')
@@ -69,14 +68,14 @@ suite "candidate library names":
       # on the path OpenVINO's own instructions describe, followed by the
       # pinned patch SONAME and earlier verified patches in the same series.
       let candidates = candidateLibraries()
-      check candidates.len == 3
+      check candidates.len == 2
       check candidates[0] == "libopenvino_c.so"
       check candidates[1] == "libopenvino_c.so." & soVersionSuffix
-      check candidates[2] == "libopenvino_c.so.2640"
 
-    test "the versioned candidates cover the verified 2026.4 pip wheels":
-      check "libopenvino_c.so.2641" in candidateLibraries()
-      check "libopenvino_c.so.2640" in candidateLibraries()
+    test "2026.5.0 没有更早补丁候选，也不跨系列回退":
+      check "libopenvino_c.so.2650" in candidateLibraries()
+      check "libopenvino_c.so.2641" notin candidateLibraries()
+      check "libopenvino_c.so.2640" notin candidateLibraries()
 
 suite "explicit paths":
   test "a bare library name is not an explicit path":

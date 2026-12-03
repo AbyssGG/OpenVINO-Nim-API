@@ -6,14 +6,14 @@ does not require the GenAI library to be installed. The first GenAI operation
 loads `openvino_genai_c` and reports a `GenAiLibraryError` if it is missing or
 incompatible.
 
-The binding tracks OpenVINO GenAI `2026.4.1.0`, upstream tag
-[`2026.4.1.0`](https://github.com/openvinotoolkit/openvino.genai/tree/2026.4.1.0),
-commit `ab01d1771e4adaa0e1e08e9d630def170572506c`. All 153 functions in its
-C headers are represented: 150 fixed-signature functions are dynamically
-bound, and the three variadic pipeline constructors use a small C ABI bridge
-that accepts up to 16 string property pairs. The corresponding raw bindings are
-under `openvino/raw/genai`; they are explicitly imported and do not get
-re-exported from `openvino`.
+当前基线为 OpenVINO GenAI
+[`2026.5.0.0`](https://github.com/openvinotoolkit/openvino.genai/tree/2026.5.0.0)，
+固定提交 `2de7224b8031aaecf173ed98ecb890dbaac5b2b4`。原有八个功能头文件
+与 `2026.4.1.0` 逐字节一致，继续覆盖其 153 个函数：150 个固定声明动态
+绑定，三个可变参数构造器由 C 桥调用，最多传递 16 对字符串属性。
+新版新增的 `speech_generation_config.h` / `text2speech_pipeline.h`
+尚未绑定，因此这不是新版全部 C API。raw 层需显式导入
+`openvino/raw/genai`，不会从 `openvino` 重新导出。
 
 ## Runtime requirements
 
@@ -24,9 +24,14 @@ implementation did not include this C library, so on Linux you may need a
 GenAI distribution that packages it or build the `openvino_genai_c` target
 from the matching upstream source. Keep the GenAI C++, Runtime, and Tokenizers
 libraries on the platform loader path as well.
-The upstream [2026.4.1.0 build guide](https://github.com/openvinotoolkit/openvino.genai/blob/2026.4.1.0/src/docs/BUILD.md)
+The upstream [2026.5.0.0 build guide](https://github.com/openvinotoolkit/openvino.genai/blob/2026.5.0.0/src/docs/BUILD.md)
 documents source builds; the C library is installed as the `core_c_genai`
 component.
+
+本轮 Windows 使用[官方完整 SDK](https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/2026.5/windows/openvino_genai_windows_2026.5.0.0_x86_64.zip)，
+其中包含 Runtime、GenAI C/C++、Tokenizers 和 oneTBB；来源摘要及执行范围
+见[兼容性记录](compatibility.md)。不要把历史 Python wheel 的布局当作新版
+所有发行包的结论；安装时仍需检查实际 C 库及依赖是否齐全。
 
 加载器优先使用编译期 `-d:openvinoGenAiLib=/full/path/to/library`，其次是
 `OPENVINO_GENAI_C_LIBRARY`，最后才是平台默认候选。显式路径加载失败时不会
@@ -38,12 +43,12 @@ plugin for you.
 | Platform | Default GenAI C library name |
 |---|---|
 | Windows | `openvino_genai_c.dll` |
-| Linux | `libopenvino_genai_c.so`, then `libopenvino_genai_c.so.2641` and earlier `2026.4` patch SONAMEs |
+| Linux | `libopenvino_genai_c.so`, then `libopenvino_genai_c.so.2650`；本轮未实测 Linux 加载 |
 | macOS | `libopenvino_genai_c.dylib` |
 
 历史 `0.2.2` 的真实 LLM/Whisper CPU 推理记录来自 Linux x86_64。
-Windows 已验证真实库加载和无模型 smoke；这不证明模型推理成功。`0.2.3`
-本轮结果与未验证范围见[兼容性记录](compatibility.md)。macOS 未验证。
+Windows 新版 SDK 已验证真实库加载和无模型 smoke；这不证明模型推理成功。
+`0.2.4` 本轮结果与未验证范围见[兼容性记录](compatibility.md)。macOS 未验证。
 
 ## Text generation and chat
 
@@ -119,7 +124,7 @@ let response = pipeline.generate("Describe this picture.", [image])
 echo response.text()
 ```
 
-See the upstream [C image-loading sample](https://github.com/openvinotoolkit/openvino.genai/blob/2026.4.1.0/samples/c/visual_language_chat/load_image.c)
+See the upstream [C image-loading sample](https://github.com/openvinotoolkit/openvino.genai/blob/2026.5.0.0/samples/c/visual_language_chat/load_image.c)
 for its input tensor layout.
 
 `WhisperPipeline.transcribe` accepts audio as `openArray[float32]`. Supply
@@ -149,13 +154,11 @@ applications supply those steps.
 
 ## C API boundary
 
-This is complete coverage of the pinned upstream **C** API, not of every C++
-class in OpenVINO GenAI. The upstream C headers audited here provide text and
-chat generation, VLM, Whisper, generation configs, JSON/chat containers and
-metrics. Image/video generation, speech generation, embeddings/reranking, and
-other C++-only pipeline families have no equivalent in those headers and are
-not exposed by this release. The raw layer is available for the C functions
-that do not yet have a managed convenience wrapper:
+覆盖边界是原有八个 C 头文件：文本/chat、VLM、Whisper、配置、JSON/history
+和 metrics。`2026.5.0.0` 新增 TTS C API，但本版尚未实现其配置、Pipeline、
+结果 tensor 的所有权或构造器适配，也没有 TTS 模型测试。
+图像/视频生成、embedding/reranking 等其他功能同样不在当前范围。
+对于已有声明但缺少 managed 便捷封装的函数，可显式使用 raw 层：
 
 ```nim
 import openvino/raw/genai

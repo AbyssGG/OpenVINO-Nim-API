@@ -15,7 +15,21 @@ and the OpenVINO runtime baseline evolve independently:
 
 暂无已完成且尚未归入版本的改动。
 
-## 0.2.3 — 本地候选，未发布
+## 0.2.4 — 未发布候选
+
+### OpenVINO 兼容性
+
+- Runtime 基线更新为 `2026.5.0`（build `23836`），GenAI 为 `2026.5.0.0`。
+  同步 CI wheel URL/SHA256、版本检查、Linux `2650` 候选名和部署文档。
+- 先用未修改的 `0.2.3` 源码隔离验证新版 SDK：828 次检查通过，四项仅因
+  旧版号守卫失败；真实 CPU 推理、GenAI 无模型功能、示例及安装消费通过。
+  更新后 SDK 的 32 个验收命令和独立 Windows wheel 的 22 个验收命令全部
+  通过；官方 wheel 摘要和头文件核验通过。详见[兼容性文档](docs/compatibility.md)。
+- Runtime 18 个头文件及 GenAI 原有八个功能头文件不变，无须修改既有签名。
+  新增 TTS C API 尚未绑定；153 个符号仅表示原有子集，不再声称新版全覆盖。
+- 公共签名、所有权合同及 Nim 版本要求不变；没有模型下载或正式发布动作。
+
+## 0.2.3 — 已合并，未发布
 
 ### Nim API 稳定性
 
@@ -39,7 +53,8 @@ and the OpenVINO runtime baseline evolve independently:
 - Runtime `2026.4.1`、GenAI `2026.4.1.0`、Nim 最低 `2.0.0` 和主版本
   `2.2.12` 不变。具体结果及未验证范围见[实施记录](docs/next-version-assessment.md#023-本地候选实施记录)。
 - 文档采用 Google 技术写作约定；元数据检查同时覆盖中英文 README 和发布说明。
-  远程 CI 仅配置；未创建 tag、归档或正式发布制品。
+  后续 PR #6 的 18 项必需 CI 及合并后的 main CI 通过；Valgrind 作业跳过。
+  main 合并提交 `2700501`；未创建 tag、归档或正式发布制品。
 
 ### 延续的稳定性与开发检查
 

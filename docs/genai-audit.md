@@ -1,13 +1,26 @@
 # OpenVINO GenAI implementation audit
 
-This audit records the implementation boundary and evidence for GenAI support
-in package version 0.2.2, with a separate 0.2.3 candidate record below.
-The pinned upstream release is OpenVINO GenAI
+## 0.2.4 当前范围
+
+当前候选基线为 GenAI `2026.5.0.0`，固定提交
+`2de7224b8031aaecf173ed98ecb890dbaac5b2b4`，配套 Runtime `2026.5.0`。
+原有八个功能头文件与历史基线逐字节一致，继续绑定 153 个符号。新增
+`speech_generation_config.h` 和 `text2speech_pipeline.h` 尚未绑定，
+因此不能将现有符号集称为新版完整 C API。
+
+Windows 官方完整 SDK 已完成摘要和固定提交头文件核验；更新前的原生无模型
+验证通过，不代表 LLM/VLM/Whisper 真模型或 TTS 可用。更新后验收与边界见
+[兼容性记录](compatibility.md#024--openvino-20265)。
+
+## 历史基线
+
+以下记录保留 0.2.2 的实现依据及 0.2.3 的稳定性增量，不代表新版测试结果。
+当时固定的 OpenVINO GenAI 版本为
 `2026.4.1.0`, tag `2026.4.1.0`, commit
 `ab01d1771e4adaa0e1e08e9d630def170572506c`, paired with the OpenVINO Runtime
 `2026.4.1` baseline.
 
-## Scope
+## Historical scope (0.2.2)
 
 The eight functional GenAI C headers expose text generation and chat,
 generation settings, visual-language generation, Whisper transcription,
@@ -23,7 +36,7 @@ C headers, including image/video generation, speech generation, embeddings and
 reranking. They are outside this release's binding scope. “Complete” in the
 release notes refers to the pinned C API surface, not all C++ GenAI features.
 
-## Deployment and ABI
+## Historical deployment and ABI (0.2.2)
 
 The official Linux `openvino-genai` 2026.4.1.0 Python wheel used during
 implementation contains `libopenvino_genai.so.2641` but not a separate
@@ -59,7 +72,7 @@ run against a real model. Windows, macOS, GPU and NPU GenAI execution were
 not verified in that run. See [C API coverage](c-api-coverage.md) for test detail
 and the [GenAI guide](genai.md) for runtime setup.
 
-## 0.2.3 候选实现与验证
+## 0.2.3 历史实现与验证
 
 本轮新增 Pipeline 共享调用状态、回调重入拒绝和延迟关闭，以及两阶段字符串
 容量/NUL 校验。公共调用签名、raw 名称及最多 16 对属性的 C 桥限制不变。
