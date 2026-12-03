@@ -30,9 +30,9 @@ still shares state; explicit JSON `copy()` creates an independent object.
   and unchanged during generation. Pending close cannot finish if the native
   call never returns.
 
-`tests/genai/tgenai_contract.nim` checks this ordering with offline counters.
+`tests/genai/offline/tgenai_contract.nim` checks this ordering with offline counters.
 Native no-model JSON/history/config release tests live in
-`tests/genai/tgenai_smoke.nim`. Stub result/metrics lifetime checks do not
+`tests/genai/native/tgenai_smoke.nim`. Stub result/metrics lifetime checks do not
 establish native model-object lifetimes.
 
 Two-stage GenAI string reads return Nim-owned copies. Positive capacity must

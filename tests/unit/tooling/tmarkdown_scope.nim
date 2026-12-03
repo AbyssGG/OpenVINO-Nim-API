@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
-## 检查扫描边界，不放宽项目文档的结构规则，也不读取实际 IDE 内容。
+## 检查 Markdown 扫描与语言边界，不读取实际 IDE 内容，也不加载运行库。
+## 从仓库根目录运行 nimble test，或单独编译运行本文件。
 
 import std/[algorithm, os, tempfiles, unittest]
 
-import ../../tools/mdcheck
+import ../../../tools/mdcheck
 
 suite "Markdown 扫描边界":
   test "排除生成目录，但保留普通目录和未知隐藏目录":

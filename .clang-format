@@ -7,8 +7,8 @@
 # This file must never be used to rename OpenVINO C symbols or to reorder
 # struct fields. Formatting is subordinate to ABI correctness.
 #
-# Pin the clang-format version in CI. Do not upgrade the formatter in the
-# same commit as a functional change.
+# clang-format 23.1.5 is pinned by tools/cformat.py for local checks and CI.
+# Keep formatter configuration and mechanical changes separate from behaviour.
 
 ---
 Language: Cpp
@@ -17,6 +17,8 @@ IndentWidth: 2
 ColumnLimit: 80
 UseTab: Never
 InsertNewlineAtEOF: true
+LineEnding: LF
+BreakStringLiterals: false
 
 # Include order is fixed by STYLE_GUIDE.md as: the matching project header,
 # then C standard library headers, then OpenVINO and third-party headers.

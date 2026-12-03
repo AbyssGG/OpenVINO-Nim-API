@@ -88,7 +88,7 @@ suite "package metadata":
 
 suite "current release documents":
   test "both README declarations name the current package version":
-    let root = currentSourcePath().parentDir.parentDir.parentDir
+    let root = currentSourcePath().parentDir.parentDir.parentDir.parentDir
     for entry in [("README.md", "Version `"),
                   ("README_zh-CN.md", "版本 `")]:
       let content = readFile(root / entry[0])
@@ -99,7 +99,7 @@ suite "current release documents":
         PackageVersion
 
   test "release notes title names the current version, not a historical one":
-    let root = currentSourcePath().parentDir.parentDir.parentDir
+    let root = currentSourcePath().parentDir.parentDir.parentDir.parentDir
     let content = readFile(root / "RELEASE_NOTES.md")
     check content.startsWith("# " & ProjectDisplayName & " " &
       PackageVersion & "\n")

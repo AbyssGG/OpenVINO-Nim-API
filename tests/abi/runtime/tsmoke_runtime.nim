@@ -32,7 +32,8 @@ proc describe(status: ov_status_e; operation: string): string =
   result = operation & " returned " & $status & " (" &
     $ov_get_error_info(status) & ")"
 
-const fixturePath = currentSourcePath().parentDir.parentDir / "fixtures" /
+const fixturePath = currentSourcePath().parentDir.parentDir.parentDir /
+    "fixtures" /
   "relu_1x4_f32.xml"
   ## The `[1, 4]` f32 ReLU model shared with the integration tests.
 

@@ -411,7 +411,7 @@ task testAbi, "Compare the raw bindings against the pinned OpenVINO headers":
   addIncludePath("CPATH", includeDir)
   addIncludePath("INCLUDE", includeDir)
 
-  exec "nim c --hints:off --path:src -r tests/abi/tabi_layout.nim"
+  exec "nim c --hints:off --path:src -r tests/abi/runtime/tabi_layout.nim"
 
 task testGenAiAbi, "Check GenAI layouts and callbacks against real headers":
   # 显式 GenAI 路径错误时必须失败，不回退到其他安装。
@@ -429,7 +429,7 @@ task testGenAiAbi, "Check GenAI layouts and callbacks against real headers":
   echo "GenAI headers: ", includeDir
   addIncludePath("CPATH", includeDir)
   addIncludePath("INCLUDE", includeDir)
-  exec "nim c --hints:off --path:src -r tests/abi/tgenai_abi.nim"
+  exec "nim c --hints:off --path:src -r tests/abi/genai/tgenai_abi.nim"
 
 task testLifecycle, "Run lifetime and error-path tests under ORC and ARC":
   # The handle model has to hold under both memory managers, because a
@@ -491,16 +491,16 @@ task testGenAiLoader, "Run offline GenAI loader regressions without models":
                   else: ".so"
   let stub = outDir & "/loader_stub" & extension
   exec "nim c --hints:off --app:lib --out:" & stub &
-    " tests/genai/mloader_stub.nim"
+    " tests/genai/offline/mloader_stub.nim"
   for memoryManager in ["orc", "arc"]:
     for buildMode in ["", "-d:release"]:
       echo "--- loader mm: ", memoryManager, ", build: ",
         (if buildMode.len == 0: "debug" else: "release"), " ---"
       let common = "nim c --hints:off --path:src --mm:" & memoryManager &
         " " & buildMode & " --out:" & outDir & "/loader_test"
-      exec common & " -r tests/genai/tgenai_loader.nim " & stub
+      exec common & " -r tests/genai/offline/tgenai_loader.nim " & stub
       exec common & " -d:openvinoGenAiLib=" & outDir &
-        "/not-installed -r tests/genai/tgenai_loader.nim " & stub
+        "/not-installed -r tests/genai/offline/tgenai_loader.nim " & stub
 
 task testGenAiContract, "Run offline GenAI call and lifetime contracts":
   let outDir = "build/genai-contract"
@@ -510,7 +510,7 @@ task testGenAiContract, "Run offline GenAI call and lifetime contracts":
                   else: ".so"
   let stub = outDir & "/contract_stub" & extension
   exec "nim c --hints:off --app:lib --out:" & stub &
-    " tests/genai/mcontract_stub.nim"
+    " tests/genai/offline/mcontract_stub.nim"
   for memoryManager in ["orc", "arc"]:
     for buildMode in ["", "-d:release"]:
       echo "--- contract mm: ", memoryManager, ", build: ",
@@ -518,9 +518,9 @@ task testGenAiContract, "Run offline GenAI call and lifetime contracts":
       let common = "nim c --hints:off --path:src --mm:" & memoryManager &
         " " & buildMode
       exec common & " --out:" & outDir & "/contract_test" &
-        " -r tests/genai/tgenai_contract.nim " & stub
-      for path in ["tests/unit/tgenai_buffers.nim",
-                   "tests/unit/thandle_lifetime.nim"]:
+        " -r tests/genai/offline/tgenai_contract.nim " & stub
+      for path in ["tests/unit/genai/tgenai_buffers.nim",
+                   "tests/unit/runtime/thandle_lifetime.nim"]:
         exec common & " -r " & path
 
 task testGenAiSmoke, "Run real GenAI C library checks without models":
@@ -528,7 +528,7 @@ task testGenAiSmoke, "Run real GenAI C library checks without models":
   for memoryManager in ["orc", "arc"]:
     echo "--- memory manager: ", memoryManager, " ---"
     exec "nim c --hints:off --path:src --mm:" & memoryManager &
-      " -r tests/genai/tgenai_smoke.nim"
+      " -r tests/genai/native/tgenai_smoke.nim"
 
 task testGenAi, "Run real-model OpenVINO GenAI integration checks":
   for variable in ["OPENVINO_GENAI_TEST_MODEL",
@@ -542,9 +542,9 @@ task testGenAi, "Run real-model OpenVINO GenAI integration checks":
   for memoryManager in ["orc", "arc"]:
     echo "--- memory manager: ", memoryManager, " ---"
     exec "nim c --hints:off --path:src --mm:" & memoryManager &
-      " -r tests/genai/tgenai_smoke.nim"
+      " -r tests/genai/native/tgenai_smoke.nim"
     exec "nim c --hints:off --path:src --mm:" & memoryManager &
-      " -r tests/genai/tgenai_integration.nim"
+      " -r tests/genai/native/tgenai_integration.nim"
 
 task testHardware, "Run the GPU and NPU inference suites on a hardware host":
   # Optional hardware verification. Kept separate from `testIntegration` so
@@ -567,7 +567,7 @@ task testSmoke, "Load a real OpenVINO runtime and exercise the raw layer":
   # Needs an installed runtime on the loader path, not just the headers. The
   # test itself reports a missing or incomplete runtime as a failure with the
   # full diagnostic, so there is nothing to detect here.
-  exec "nim c --hints:off --path:src -r tests/abi/tsmoke_runtime.nim"
+  exec "nim c --hints:off --path:src -r tests/abi/runtime/tsmoke_runtime.nim"
 
 task docs, "Generate API documentation for every public module":
   rmDir "build/docs"
@@ -705,7 +705,7 @@ task memcheck, "Run the Linux memory and invalid-access check under valgrind":
   # releases a preprocessor, its child objects and several layouts.
   # Names are written out rather than derived from the paths, because
   # NimScript's os subset does not provide splitFile.
-  for entry in [("tests/unit/thandle_lifetime.nim", "handles"),
+  for entry in [("tests/unit/runtime/thandle_lifetime.nim", "handles"),
                 ("examples/minimal.nim", "inference"),
                 ("examples/dynamic_shape.nim", "dynamic"),
                 ("examples/async_infer.nim", "async"),

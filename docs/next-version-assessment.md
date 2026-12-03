@@ -134,8 +134,8 @@ Windows 的 `setupvars.bat` 与后续验证应在同一 CMD 会话运行，
 | CI | 已有 Runtime 静态、单元、ABI、smoke、生命周期、推理、示例、打包、文档和周期内存检查 | 未找到真实模型 `testGenAi` 工作流作业 |
 
 证据：[兼容性矩阵](compatibility.md)、[GenAI 历史验证](genai-audit.md)、
-[现有 GenAI 集成测试](../tests/genai/tgenai_integration.nim)、
-[无运行时 GenAI 测试](../tests/unit/tgenai_surface.nim)、
+[现有 GenAI 集成测试](../tests/genai/native/tgenai_integration.nim)、
+[无运行时 GenAI 测试](../tests/unit/genai/tgenai_surface.nim)、
 [CI 工作流](../.github/workflows/ci.yml)。历史通过记录均来自仓库，
 本轮没有重新核验其实际运行日志。
 
