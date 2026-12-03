@@ -5,6 +5,9 @@
 ## Generated against upstream OpenVINO GenAI 2026.4.1.0 C headers. The
 ## optional GenAI shared library is resolved lazily through `genaiImport`;
 ## importing this module does not require GenAI to be installed.
+##
+## 已对照 2026.5.0.0：原有八个功能头文件逐字节一致。
+## 150 个固定声明及三个构造器不含新版新增的语音合成 C API。
 
 import ../common
 import ../tensor

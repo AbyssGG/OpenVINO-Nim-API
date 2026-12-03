@@ -48,16 +48,24 @@ Released on 2026-10-18 as `v0.2.0`.
   streaming callbacks, results and metrics.
 - Historical 0.2.2 real-model CPU validation covers LLM and Whisper on Linux
   x86_64. That run did not cover VLM or Windows/macOS/GPU/NPU GenAI.
-- GenAI's C++-only image/video generation, speech generation, embeddings and
-  reranking families remain outside the C binding scope.
+- 在该历史基线中，图像/视频、语音合成、嵌入和重排没有对应 C 接口，未绑定。
+  `2026.5` 已新增语音合成 C 接口，当前候选仍未绑定。
 
-## 0.2.3 本地候选
+## 0.2.3 已合并，未发布
 
 本补丁实现 Pipeline 调用保护、延迟关闭、字符串边界校验和分层回归，保持
 现有公共类型、签名与 Runtime/GenAI 基线。Windows 无模型 GenAI 验证已执行；
 本轮完整结果和未验证项见
 [实施记录](next-version-assessment.md#023-本地候选实施记录)。
-版本未发布，不把历史模型验证或新 CI 配置视为本轮执行结果。
+PR #6 的 18 项必需 CI 和合并后 main CI 已通过；Valgrind 按条件跳过。
+没有创建 tag 或 Release，不把历史模型验证视为本轮执行结果。
+
+## 0.2.4 / OpenVINO 2026.5 候选
+
+固定 Runtime `2026.5.0` / GenAI `2026.5.0.0`，同步版本守卫、CI 制品
+摘要和 Linux `.2650` 加载候选。升级前先对未修改源码执行新版 SDK 测试。
+现有公共签名和八个 GenAI 功能头文件的绑定范围不变；验证结果和未测范围见
+[兼容性记录](compatibility.md#024--openvino-20265)。候选尚未合并或发布。
 
 ## Next priorities
 
@@ -67,7 +75,8 @@ Released on 2026-10-18 as `v0.2.0`.
 | `asyncdispatch` integration | Needs evidence that waking an event loop from a non-Nim thread is safe on IOCP and epoll |
 | Remote contexts | Device-specific memory ownership cannot be represented by a generic pointer |
 | Mutable ports | Needed only for `reshape_by_ports` and port-based tensor binding |
-| GenAI C++-only pipeline families | No equivalent C interface exists in the pinned headers; see [the GenAI guide](genai.md) |
+| GenAI TTS | `2026.5` 已有 C API；仍需设计句柄所有权、回调、音频输出及真实模型测试，不在本轮绑定 |
+| GenAI C++-only pipeline families | 图像/视频生成、嵌入和重排仍缺少对应 C 接口；见 [GenAI 指南](genai.md) |
 
 ## Non-goals
 

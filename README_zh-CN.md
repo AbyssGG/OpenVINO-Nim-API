@@ -10,15 +10,18 @@ Corporation 的认可或附属关系。** OpenVINO 是 Intel Corporation 的商�
 
 ## 项目状态
 
-版本 `0.2.3` 是未发布候选。新增 GenAI Pipeline 重入拒绝、同步回调中
-延迟关闭、字符串返回容量校验，以及离线生命周期和真实头文件 ABI 探针。
-公共调用签名、Runtime `2026.4.1` 和 GenAI `2026.4.1.0` 基线不变。
-详见[发布说明](RELEASE_NOTES.md)和 [GenAI 指南](docs/genai.md)。
+版本 `0.2.4` 是未发布候选，基线更新为 Runtime `2026.5.0` / GenAI
+`2026.5.0.0`。保留 `0.2.3` 的 Pipeline 重入保护、延迟关闭和字符串校验，
+公共调用签名不变。升级前先在不改源码的隔离环境验证新版 SDK：Windows CPU
+推理、ABI、生命周期、示例、安装消费及 GenAI 无模型功能通过；四项旧版号
+守卫失败单独记录，不记为全绿。升级后 SDK 的 32 个验收命令和独立 Windows
+wheel 的 22 个验收命令全部通过，版本守卫无例外。
+详见[本轮兼容性记录](docs/compatibility.md)。
 
-Windows 真实库无模型检查不等于真实推理；Linux CPU LLM/Whisper 通过记录属于
-历史 `0.2.2`，不能替代本候选回归。参见
-[本轮验证记录](docs/next-version-assessment.md#023-本地候选实施记录)。
-本次未发布制品、下载模型或修改 Resonance。
+GenAI 仍覆盖原有八头文件、153 个符号；新版 TTS C API 尚未绑定。
+无模型检查不等于真实生成；历史 `0.2.2` 的 Linux LLM/Whisper 结果不能替代
+本候选真模型回归。本次未创建 tag、发布制品、下载模型或修改 Resonance。
+详见[发布说明](RELEASE_NOTES.md)和 [GenAI 指南](docs/genai.md)。
 
 版本 `0.2.1` 已于 2026-11-15 发布，包含正确性和内存安全修复，详见[GitHub Release](https://github.com/AbyssGG/OpenVINO-Nim-API/releases/tag/v0.2.1) 和[0.2.1 变更记录](CHANGELOG.md#021)。
 
@@ -58,11 +61,11 @@ macOS 尚未验证。请求池与 remote context 仍在路线图中。请查看�
 
 ## 快速开始
 
-`0.2.3` 尚无发布 tag。测试候选时，检出对应分支或提交，配置 Runtime 环境，
+`0.2.4` 尚无发布 tag。测试候选时，检出对应分支或提交，配置 Runtime 环境，
 再在候选源码目录运行 `nimble install`。包索引和仓库 URL 安装可能选择已发布
 的 tag；安装后须核对版本。
 
-1. 安装 OpenVINO Runtime `2026.4.x`。Windows 使用 CMD 调用 `setupvars.bat`；
+1. 安装 OpenVINO Runtime `2026.5.0`。Windows 使用 CMD 调用 `setupvars.bat`；
    Linux 在 Bash 中使用 `source` 加载 `setupvars.sh`。后续命令在同一会话执行。
 2. 使用 Nimble 安装包（或克隆仓库至本地以运行自带示例与测试套件）：
 

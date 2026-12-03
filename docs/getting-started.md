@@ -1,7 +1,7 @@
 # Getting started
 
 This guide takes a clean checkout to one verified CPU inference. It assumes
-the supported baseline: OpenVINO Runtime `2026.4.x`, Nim `2.0.0` or newer, and
+the pinned baseline: OpenVINO Runtime `2026.5.0`, Nim `2.0.0` or newer, and
 Windows x86_64 or Linux x86_64.
 
 ## 1. Install the runtime
@@ -36,10 +36,9 @@ OV_LIB_DIR=$(python -c 'import openvino, os; print(os.path.join(os.path.dirname(
 export LD_LIBRARY_PATH="$OV_LIB_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ```
 
-The package tries `libopenvino_c.so` first and then the verified `2026.4.x`
-versioned SONAMEs (`libopenvino_c.so.2641` and `libopenvino_c.so.2640`). Some
-wheel layouts provide only the versioned name. Keep oneTBB available on the
-loader path as well.
+当前包先尝试 `libopenvino_c.so`，再尝试 `libopenvino_c.so.2650`；不跨
+系列回退到 `2026.4`。wheel 可能仅提供带版本名的文件，还需保证 oneTBB
+可加载。本轮没有执行 Linux 推理，范围见[兼容性记录](compatibility.md)。
 
 The C library alone is insufficient. `Core` also needs `plugins.xml`, device
 plugins and model frontends from the same runtime installation.
@@ -60,9 +59,9 @@ cd OpenVINO-Nim-API
 nimble install
 ```
 
-Version `0.1.1` is released and submitted to the official Nimble package index
-([nim-lang/packages #3578](https://github.com/nim-lang/packages/pull/3578)).
-The package and import name are both `openvino`.
+当前 `0.2.4` 尚未发布；包索引或仓库 URL 可能选择旧 tag。测试本候选时，
+使用对应源码目录运行 `nimble install`，并核对安装版本与 Runtime 基线。
+包名与导入名均为 `openvino`。
 
 ## 3. Run the examples
 

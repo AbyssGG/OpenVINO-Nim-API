@@ -31,6 +31,29 @@ Phase numbers refer to
 
 ## English
 
+### 2026-12-03 0.2.4 candidate and OpenVINO 2026.5 baseline
+
+PR #6 merged the 0.2.3 stability changes after all 18 required CI checks passed;
+the resulting main CI also passed. Valgrind was conditionally skipped. No tag
+or Release was created. These results do not validate the new candidate.
+
+Before editing the baseline, the official 2026.5 SDK was tested against
+unchanged 0.2.3 sources on Windows 10 x64. There were 828 successful checks
+and four failures of the old version guard only. SDK checksums and pinned
+upstream headers matched. Existing GenAI headers were unchanged; two new
+TTS headers remain unbound.
+
+The unpublished 0.2.4 candidate now pins Runtime 2026.5.0 and GenAI 2026.5.0.0,
+updates CI wheel URLs and digests, and keeps the original runtime guard.
+Public signatures are unchanged. Post-update SDK validation passed all 32
+commands (992 repeated checks); the isolated Windows wheel passed all 22
+commands (811 repeated checks). Both source snapshots stayed unchanged and
+all version guards passed. Official wheel digests and headers matched.
+The local activation script now selects the verified SDK without changing
+global PATH or removing older installations. Untested platforms and models
+remain explicit in [compatibility](docs/compatibility.md).
+This iteration does not download models, change Resonance, commit or publish.
+
 ### 2026-12-02 0.2.3 local stability candidate
 
 Pipeline aliases now share active-call and deferred-close state. Reentry is
@@ -746,6 +769,23 @@ ThreadSanitizer cannot run because OpenVINO loads `libtbbbind` with
 `RTLD_DEEPBIND`. The `0.1` tests passed unmodified throughout.
 
 ## 中文
+
+### 2026-12-03 0.2.4 候选与 OpenVINO 2026.5 基线
+
+0.2.3 稳定性改动通过 PR #6 合并，18 项必需 CI 及合并后的 main CI 通过；
+Valgrind 按条件跳过。没有创建 tag 或 Release，旧 CI 结果不代表新版通过。
+
+修改基线前，先在 Windows 10 x64 上用官方 2026.5 SDK 测试未修改的
+0.2.3 源码：828 次检查通过，仅四项旧版号守卫失败。SDK 官方摘要及固定
+上游头文件一致；原有 GenAI 头文件不变，新增的两个 TTS 头文件尚未绑定。
+
+未发布的 0.2.4 候选现固定 Runtime 2026.5.0 / GenAI 2026.5.0.0，更新
+CI wheel URL 和摘要，保留原版本守卫。公共签名不变；更新后 SDK 32 个
+命令、992 次检查通过，独立 Windows wheel 22 个命令、811 次检查通过。
+两轮源码快照未变，所有版本守卫通过；官方 wheel 摘要和头文件一致。
+本机激活入口改为已验证 SDK，未修改全局 PATH 或删除旧安装。未测平台及
+模型明确保留在[兼容性文档](docs/compatibility.md)。本轮不下载模型、
+修改 Resonance、提交或发布。
 
 ### 2026-12-02 0.2.3 本地稳定性候选
 

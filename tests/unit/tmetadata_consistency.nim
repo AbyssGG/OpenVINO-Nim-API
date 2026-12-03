@@ -122,9 +122,9 @@ suite "pinned OpenVINO baseline":
     check TargetOpenVinoCommit.len >= 7
     check TargetOpenVinoCommit.allCharsInSet(HexDigits)
 
-  test "baseline is the 2026.4 series the non-variadic properties API needs":
-    # The package requires 2026.4 specifically because the `_props` entry
-    # points exist there. Silently retargeting an older series would break
-    # that guarantee without producing any compile error.
+  test "固定基线为 2026.5，且不低于 properties API 所需版本":
+    # 非可变参数 properties API 从 2026.4 起提供；当前固定新版基线。
+    check parseVersionTriple(TargetOpenVinoVersion) >= (2026, 4, 0)
     check TargetOpenVinoMajor == 2026
-    check TargetOpenVinoMinor == 4
+    check TargetOpenVinoMinor == 5
+    check TargetOpenVinoPatch == 0

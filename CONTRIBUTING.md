@@ -11,8 +11,8 @@ for the phase-by-phase scope of `0.1.0`.
 | Component | Requirement | Needed for |
 |---|---|---|
 | Nim | 2.0.0 or newer; 2.2.12 is the pinned primary version | everything |
-| OpenVINO Runtime | `2026.4.x` | ABI, integration and example tasks |
-| OpenVINO C headers | From the same `2026.4.x` release | regenerating bindings, ABI probes |
+| OpenVINO Runtime | 固定 `2026.5.0` | ABI, integration and example tasks |
+| OpenVINO C headers | 配套 Runtime `2026.5.0`；可选 GenAI `2026.5.0.0` | regenerating bindings, ABI probes |
 | `clang-format` | `.clang-format` 固定配置；当前 CI 未配置版本 pin，工具检查待补 | handwritten C |
 
 Unit tests, linting and formatting do not require OpenVINO. Tasks that do
@@ -64,8 +64,9 @@ silently reporting a skip as a pass:
 python tools/check_genai_headers.py /path/to/runtime/include
 ```
 
-该工具逐项检查八个固定头文件与 150 个声明及三个构造器的类型和指针层级，
-不代替布局探针、动态符号解析或真实模型测试。
+该工具逐项检查已绑定的八个头文件与 150 个声明及三个构造器的类型和指针层级，
+不含 `2026.5` 新增的两个 TTS 头文件，也不代替布局探针、动态符号解析或
+真实模型测试。
 
 文档修改遵循 [Google 技术写作约定](STYLE_GUIDE.md#technical-writing)。
 评审时核对证据层次、历史记录、命令前提和未验证范围；Markdown 门禁通过
@@ -94,9 +95,8 @@ The raw layer is not a convenience wrapper. It is an audited transcription
 of a pinned C ABI.
 
 - Never guess a signature, ownership rule or thread-safety property. Check
-  the pinned `2026.4.x` headers. If the headers do not settle the question,
-  record a blocking issue and a decision record rather than implementing a
-  guess.
+  固定的 Runtime `2026.5.0` / GenAI `2026.5.0.0` 头文件。若头文件不能
+  确定答案，记录阻塞问题和设计决策，不凭猜测实现。
 - Never rename an upstream symbol to satisfy Nim naming, including upstream
   typos.
 - raw 层不得声明 Nim C varargs；优先使用非可变参数 API。GenAI 三个
@@ -193,7 +193,7 @@ plan or in this document grants that authorisation implicitly.
 6. 只有取得相应授权后才能触发远程工作流或发布。手动运行 release 工作流
    会构建并上传 Actions artifact，但不会创建 GitHub Release；推送 `v*`
    tag 则会自动进入发布流程，不能把推送 tag 当作预演。附注 tag 的消息必须
-   含已确认的发布日期；当前候选对应的预期 tag 是 `v0.2.3`。
+   含已确认的发布日期；当前候选对应的预期 tag 是 `v0.2.4`。
 
 ## License
 

@@ -40,38 +40,38 @@ import zipfile
 
 # The pinned OpenVINO version. Must equal TargetOpenVinoVersion in
 # src/openvino/version.nim; checked below rather than trusted.
-OPENVINO_VERSION = "2026.4.1"
+OPENVINO_VERSION = "2026.5.0"
 
 # The upstream build number, which appears in the wheel file name and in the
 # runtime's own version string. Recording it here means a wheel rebuilt under
 # the same version number cannot be substituted silently.
-OPENVINO_BUILD = "22982"
+OPENVINO_BUILD = "23836"
 
 # One wheel per Tier 1 platform, addressed by immutable URL and verified by
 # the sha256 that PyPI publishes for it. cp312 because the CI pins Python 3.12.
 WHEELS = {
     "Linux": {
         "filename": (
-            "openvino-2026.4.1-22982-cp312-cp312-manylinux_2_28_x86_64.whl"
+            "openvino-2026.5.0-23836-cp312-cp312-manylinux_2_28_x86_64.whl"
         ),
         "url": (
-            "https://files.pythonhosted.org/packages/ec/3a/"
-            "2a173ac1ad749ff0b041788eefc1ade0d410231fedfc43f77474f3b806cc/"
-            "openvino-2026.4.1-22982-cp312-cp312-manylinux_2_28_x86_64.whl"
+            "https://files.pythonhosted.org/packages/bf/8e/"
+            "5e8e7909ba473e5f1af07d0027daa903e7d81706a2cfac3acb8b070e884e/"
+            "openvino-2026.5.0-23836-cp312-cp312-manylinux_2_28_x86_64.whl"
         ),
         "sha256": (
-            "6b4375c17ddcac83a5180349e2e2bb811185c261066e2a920659892d58ef0e3b"
+            "8b179ce58daa77b753e9fd50ca3029c9bbdf0bda073362bdd572bbaab39f6b68"
         ),
     },
     "Windows": {
-        "filename": "openvino-2026.4.1-22982-cp312-cp312-win_amd64.whl",
+        "filename": "openvino-2026.5.0-23836-cp312-cp312-win_amd64.whl",
         "url": (
-            "https://files.pythonhosted.org/packages/d0/44/"
-            "66a61b7cfccea1dfa20e95a04b4157f07a0e4dc3f7e894b22a92abb8822b/"
-            "openvino-2026.4.1-22982-cp312-cp312-win_amd64.whl"
+            "https://files.pythonhosted.org/packages/80/1d/"
+            "8f02b1cbe13ba4b6479db1f7c2658bb55507d7f0afde616ded73eee71023/"
+            "openvino-2026.5.0-23836-cp312-cp312-win_amd64.whl"
         ),
         "sha256": (
-            "4e04316abff1b99e29b8cbd38deaef9bde4739eba216d982d4b3981e456ecd87"
+            "230875c405c223e425bf979db09637f37e44cefe2897f5909c75a1a07b6a5c36"
         ),
     },
 }

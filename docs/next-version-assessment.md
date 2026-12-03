@@ -471,7 +471,7 @@ Handle 18 项覆盖同一矩阵；GenAI ABI 三项；真实无模型 smoke 九�
 | `tgenai_integration.nim` 编译 | ORC/ARC × Debug/Release 均通过；没有 `-r`，未运行真实模型 |
 | ABI include 路径边界 | 带空格路径任务及强制 C 重编译通过；显式无效路径/缺头文件均按预期退出 `1` |
 
-日志位于 `.nim_runtime/logs/`，各目录均有 `summary.json`，包含完整命令、
+日志位于 `.nim_runtime/logs/`，各目录均有 `summary.json`，包含完整命令、    
 实际/预期退出码和耗时；`environment.json` 记录本机工具及库路径，
 `version-*.log` 保存版本输出，每项任务另有同名 `.log`：
 
@@ -549,3 +549,49 @@ Markdown 检查通过不代表获得 Google 规范认证。
 
 提交前重新核对源码差异和本地门禁；合并以该 PR 的 CI 结果为准。候选仍未
 正式发布，不创建 `v*` tag 或 Release，不把源码合并等同于发布制品验证。
+
+### 0.2.3 合并结果
+
+[PR #6](https://github.com/AbyssGG/OpenVINO-Nim-API/pull/6) 的 18 项必需
+CI 全部通过后正常合并，main 为 `270050166a3b78754400038eacf98244d5ccab40`。
+[合并后 CI](https://github.com/AbyssGG/OpenVINO-Nim-API/actions/runs/47029658368)
+也已通过；Valgrind 按条件跳过。未改变 PR #2，没有创建 tag、Release 或正式
+归档。上述本地候选阶段的未提交、未运行 CI 记录保留为历史事实。
+
+## 0.2.4 与 OpenVINO 2026.5 迭代
+
+### 摘要
+
+当前本地未发布候选为 `0.2.4`，Runtime 固定 `2026.5.0`，GenAI 固定
+`2026.5.0.0`。先执行未修改源码的新 SDK 隔离测试，再更新基线及文档。
+
+### 背景与范围
+
+官方稳定版新增 GenAI TTS C 头文件，但原有 Runtime 18 个头文件、GenAI
+八个功能头文件和 `visibility.h` 与旧版一致。本轮升级已有功能的依赖，
+不新增 TTS，不下载模型，不修改 Resonance，也不自动提交或发布。
+
+### 方案
+
+- 同步包版本、Runtime 常量、CI wheel URL/SHA256、元数据断言与安装说明。
+- 保留原 `isSupported()` 守卫，新 major/minor 为 `2026.5`；Linux 默认
+  候选为无版本名及 `.2650`，不跨系列回退。
+- 保留既有 GenAI 153 个符号及公共签名，明确它们不覆盖新版 TTS C API。
+- 使用隔离 SDK 和 Windows wheel 分别验收，避免混用两套 DLL。
+
+### 验证
+
+更新前共 828 次检查通过，仅四组 CPU 配置中的旧版号守卫失败。源码摘要
+前后一致；未删断言或放宽测试。更新后使用新 pin，完整 SDK 的 32 个命令
+及独立 Windows wheel 的 22 个命令均退出 `0`，分别有 992 / 811 次检查
+通过，包含全部四组版本守卫，没有失败例外。两个官方 CI wheel 均通过完整
+摘要及 18 个 Runtime 头文件核验。本机激活入口已切换新版 SDK，旧安装保留，
+未修改全局 PATH。结果、命令和日志见
+[新版兼容性记录](compatibility.md#024--openvino-20265)。
+
+### 限制
+
+本轮本机为 Windows 10 x64 / Nim 2.2.12；Linux wheel 内容核验不是 Linux
+执行。没有新版远程 CI、最低 Nim、GPU/NPU、Valgrind 或 GenAI 真模型结果。
+0.2.3 CI 和历史硬件/模型结果不代替本轮回归。TTS 绑定需另行设计所有权、
+回调和音频输出测试；本轮也不扩展请求池或 remote context。

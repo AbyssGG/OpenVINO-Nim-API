@@ -39,7 +39,7 @@ const
     ## `RepositoryName`; the Nimble package identifier and Nim import root are
     ## both `openvino`, because Nimble identifiers may not contain a hyphen.
 
-  PackageVersion* = "0.2.3"
+  PackageVersion* = "0.2.4"
     ## SemVer version of this Nim package. Versioned independently of the
     ## OpenVINO runtime: see `TargetOpenVinoVersion`.
 
@@ -47,7 +47,7 @@ const
     ## Lowest Nim version the package claims to support. The claim is only
     ## valid for combinations actually exercised by CI.
 
-  TargetOpenVinoVersion* = "2026.4.1"
+  TargetOpenVinoVersion* = "2026.5.0"
     ## Exact OpenVINO release this package is developed and verified
     ## against. Raw bindings are derived from this release's C headers.
 
@@ -55,11 +55,11 @@ const
     ## Major component of `TargetOpenVinoVersion`, kept separately so that
     ## consistency can be checked mechanically.
 
-  TargetOpenVinoMinor* = 4
+  TargetOpenVinoMinor* = 5
     ## Minor component of `TargetOpenVinoVersion`, kept separately so that
     ## consistency can be checked mechanically.
 
-  TargetOpenVinoPatch* = 1
+  TargetOpenVinoPatch* = 0
     ## Patch component of `TargetOpenVinoVersion`.
     ##
     ## Needed for more than bookkeeping: upstream builds the shared-library
@@ -67,9 +67,9 @@ const
     ## derives the versioned library name from these constants rather than
     ## carrying a second copy of the number.
 
-  TargetOpenVinoTag* = "2026.4.1"
+  TargetOpenVinoTag* = "2026.5.0"
     ## Upstream Git tag the pinned C headers are taken from.
 
-  TargetOpenVinoCommit* = "e213a14"
+  TargetOpenVinoCommit* = "f36b4c17f38cabca6d928606a1a0c996698fa5eb"
     ## Upstream release commit for `TargetOpenVinoTag`, recorded so that
     ## header provenance stays auditable.

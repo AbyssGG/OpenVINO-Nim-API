@@ -2,8 +2,8 @@
 
 OpenVINO Nim API has a managed surface and explicit raw C layers. The managed
 surface is the compatibility target for application code; raw modules mirror
-the pinned OpenVINO Runtime 2026.4 and GenAI 2026.4.1.0 C headers and are
-intentionally less safe.
+the pinned OpenVINO Runtime 2026.5.0 and GenAI 2026.5.0.0 C headers and are
+intentionally less safe. GenAI 仅绑定原有八个功能头文件，新版 TTS C API 尚未绑定。
 
 ## Managed modules
 
@@ -30,7 +30,7 @@ make a second native owner. See [ownership](ownership.md) for the exact rules.
 
 `runtimeVersion()` queries the loaded runtime without creating a `Core`.
 Call `requireSupportedRuntime()` to reject a runtime whose major/minor version
-does not match `2026.4`, or whose build string cannot be parsed. This check
+does not match `2026.5`, or whose build string cannot be parsed. This check
 does not compare patch versions and is not called automatically.
 
 `Model.input()` and `Model.output()` return `Port` handles that you must close.
